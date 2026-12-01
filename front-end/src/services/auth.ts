@@ -21,6 +21,11 @@ export const authApi = {
     return data;
   },
 
+  /** Registra no Orion (via back-end) que o usuário entrou na aplicação. */
+  async registerAccess() {
+    await api.post('/users/me/access');
+  },
+
   async updateNotificationEmail(email: string | null) {
     const { data } = await api.put<{ user: AuthUser }>(
       '/users/me/notification-email',

@@ -9,6 +9,9 @@ import type { AuthUser } from '@/types/auth';
 // eslint-disable-next-line react-refresh/only-export-components -- utilitário compartilhado
 export { clearAuthStorage } from '@/utils/auth-storage';
 
+/** Guarda o id do usuário cujo acesso já foi registrado nesta sessão do navegador. */
+const ACCESS_LOGGED_KEY = 'orion_access_logged';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -38,6 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setUser(null);
     clearAuthStorage();
+    try {
+      sessionStorage.removeItem(ACCESS_LOGGED_KEY);
+    } catch {
+      // ignora
+    }
     queryClient.clear();
   }, [queryClient]);
 
@@ -112,6 +120,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refreshUser]);
+
+  // Registra o acesso no Orion uma vez por sessão do navegador (aba), tanto
+  // após o login quanto ao reabrir o app com o token salvo. O /users/me roda
+  // em polling, então não pode ser usado como gatilho.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      if (sessionStorage.getItem(ACCESS_LOGGED_KEY) === userId) return;
+      sessionStorage.setItem(ACCESS_LOGGED_KEY, userId);
+    } catch {
+      // sessionStorage indisponível: segue e registra mesmo assim.
+    }
+    void authApi.registerAccess().catch(() => {
+      try {
+        sessionStorage.removeItem(ACCESS_LOGGED_KEY);
+      } catch {
+        // ignora
+      }
+    });
+  }, [userId]);
 
   const value = useMemo(() => {
     const token = getStoredToken();

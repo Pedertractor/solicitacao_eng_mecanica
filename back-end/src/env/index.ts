@@ -18,6 +18,14 @@ const envSchema = z.object({
   PASSWORD_AUTOMACAO: z.string().min(1),
   PORT_CORREIO: z.string().default('587'),
   PUBLIC_FRONTEND_URL: z.string().url(),
+  ORION_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().url('ORION_URL deve ser uma URL válida').optional(),
+  ),
+  ORION_APP_TOKEN: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
 });
 
 const _env = envSchema.safeParse(process.env);

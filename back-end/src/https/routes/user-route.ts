@@ -7,6 +7,7 @@ import {
   listUsers,
   login,
   register,
+  registerAccess,
   rejectUser,
   resetUserPasswordByAdmin,
   signup,
@@ -272,6 +273,28 @@ export async function userRoutes(app: FastifyInstance) {
       },
     },
     getMe,
+  );
+
+  app.post(
+    '/me/access',
+    {
+      preHandler: [authMiddleware],
+      schema: {
+        tags: ['users'],
+        summary: 'Registrar acesso',
+        description:
+          'Registra no Orion que o usuário autenticado entrou na aplicação (requer token JWT).',
+        security: [{ bearerAuth: [] }],
+        response: {
+          204: { description: 'Acesso registrado', type: 'null' },
+          401: {
+            description: 'Não autorizado',
+            ...errorResponseSchema,
+          },
+        },
+      },
+    },
+    registerAccess,
   );
 
   app.put(
