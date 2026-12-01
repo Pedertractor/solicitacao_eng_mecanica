@@ -1,6 +1,7 @@
 import z from 'zod';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { actorFromSession } from '../../auth/access-policy.js';
+import { notifyOrion } from '../../lib/orion.js';
 import { UserService } from '../../services/user-service.js';
 import { $Enums } from '../../generated/prisma/client.js';
 
@@ -73,6 +74,28 @@ export async function login(request: FastifyRequest, reply: FastifyReply) {
   });
 }
 
+/**
+ * Registra no Orion que o usuário entrou na aplicação. O front chama uma vez
+ * por sessão do navegador (após login ou ao reabrir com o token salvo), já que
+ * o token dura mais de um dia e o login não acontece toda vez.
+ */
+export async function registerAccess(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const userService = new UserService();
+  const user = await userService.getById(request.user.sub);
+
+  void notifyOrion({
+    userId: user.id,
+    userName: user.name,
+    cardNumberUser: user.cardNumber,
+    metadata: { action: 'log', unit: user.unit },
+  });
+
+  return reply.status(204).send();
+}
+
 export async function changePasswordFirstLogin(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -86,6 +109,12 @@ export async function changePasswordFirstLogin(
     request.user.sub,
     newPassword,
   );
+  void notifyOrion({
+    userId: user.id,
+    userName: user.name,
+    cardNumberUser: user.cardNumber,
+    metadata: { action: 'password_change', context: 'first_login' },
+  });
   return reply.status(200).send({ user });
 }
 
