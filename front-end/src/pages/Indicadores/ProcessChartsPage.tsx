@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, format, getISOWeek, startOfWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -103,6 +103,10 @@ function canShift(
   const probe =
     period === 'week' ? startOfWeek(next, { weekStartsOn: WEEK_STARTS_ON }) : next;
   return probe.getFullYear() >= MIN_YEAR;
+}
+
+function weekLabel(date: Date) {
+  return `W${String(getISOWeek(date)).padStart(2, '0')}`;
 }
 
 function periodLabel(period: ProcessChartPeriod, anchor: Date) {
@@ -522,7 +526,7 @@ export function ProcessChartsPage() {
     queryFn: () => solicitationApi.processCharts(teamId, 'week', anchorDate),
     enabled: showCuttingWeek,
   });
-  const cuttingWeekLabel = `W${String(getISOWeek(anchor)).padStart(2, '0')}`;
+  const cuttingWeekLabel = weekLabel(anchor);
   const cuttingActivityTypes = [...(chartsQuery.data?.byActivityType ?? [])]
     .sort((a, b) => a.count - b.count || a.label.localeCompare(b.label, 'pt-BR'));
   const cuttingMonthTotal = cuttingMonthQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
@@ -634,6 +638,11 @@ export function ProcessChartsPage() {
                             : 'Escolher semana'
                       }
                     >
+                      {period === 'week' ? (
+                        <span className='mr-2 rounded bg-foreground px-1.5 py-0.5 text-xs font-semibold text-background'>
+                          {weekLabel(anchor)}
+                        </span>
+                      ) : null}
                       {periodLabel(period, anchor)}
                     </button>
                   </PopoverTrigger>
@@ -678,6 +687,21 @@ export function ProcessChartsPage() {
 
       {linked && teamId ? (
         <div className='rounded-xl bg-[#d5d5d5] p-3'>
+          {period === 'week' ? (
+            <div className='mb-3 flex justify-end'>
+              <div
+                className='inline-flex flex-wrap items-center gap-2 rounded-lg border-2 border-neutral-900 bg-white px-3 py-1.5 text-sm text-neutral-950'
+                aria-live='polite'
+              >
+                <CalendarDays className='size-4 shrink-0' aria-hidden />
+                <span>Semana filtrada:</span>
+                <span className='rounded bg-[#168ef4] px-2 py-0.5 font-bold text-white'>
+                  {weekLabel(anchor)}
+                </span>
+                <span className='font-medium'>{periodLabel('week', anchor)}</span>
+              </div>
+            </div>
+          ) : null}
           {chartsQuery.isLoading ? (
             <div className='grid gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)]'>
               <Skeleton className='h-80 bg-white' />
