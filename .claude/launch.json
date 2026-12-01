@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "back-end",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "back-end", "run", "dev"],
+      "port": 3142
+    },
+    {
+      "name": "front-end",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "front-end", "run", "dev"],
+      "port": 5174
+    }
+  ]
+}
