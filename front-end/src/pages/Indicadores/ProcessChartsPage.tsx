@@ -520,18 +520,20 @@ export function ProcessChartsPage() {
     queryFn: () => solicitationApi.processCharts(teamId, 'year', anchorDate),
     enabled: isCuttingTeam,
   });
-  const showCuttingWeek = isCuttingTeam && period !== 'year';
-  const cuttingWeekQuery = useQuery({
+  const showWeek = period !== 'year';
+  const showCuttingWeek = isCuttingTeam && showWeek;
+  const weekQuery = useQuery({
     queryKey: ['process-charts', teamId, 'week', anchorDate],
     queryFn: () => solicitationApi.processCharts(teamId, 'week', anchorDate),
-    enabled: showCuttingWeek,
+    enabled: Boolean(teamId) && showWeek,
   });
   const cuttingWeekLabel = weekLabel(anchor);
+  const weekTotal = weekQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
   const cuttingActivityTypes = [...(chartsQuery.data?.byActivityType ?? [])]
     .sort((a, b) => a.count - b.count || a.label.localeCompare(b.label, 'pt-BR'));
   const cuttingMonthTotal = cuttingMonthQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
   const cuttingYearTotal = cuttingYearQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
-  const cuttingWeekTotal = cuttingWeekQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
+  const cuttingWeekTotal = weekQuery.data?.byActivityType.reduce((total, item) => total + item.count, 0) ?? 0;
 
   return (
     <div className='space-y-4'>
@@ -721,11 +723,11 @@ export function ProcessChartsPage() {
               </ChartFrame>
               <ChartFrame title={isCuttingTeam ? 'Atividades por Ano/Mês' : 'Tipos de Pedidos por Ano/Mês/Semana'}>
                 {isCuttingTeam ? (
-                  cuttingMonthQuery.isError || cuttingYearQuery.isError || (showCuttingWeek && cuttingWeekQuery.isError) ? (
+                  cuttingMonthQuery.isError || cuttingYearQuery.isError || (showCuttingWeek && weekQuery.isError) ? (
                     <p role='alert' className='p-6 text-sm text-neutral-700'>
                       Não foi possível carregar os totais do período.
                     </p>
-                  ) : !cuttingMonthQuery.data || !cuttingYearQuery.data || (showCuttingWeek && !cuttingWeekQuery.data) ? (
+                  ) : !cuttingMonthQuery.data || !cuttingYearQuery.data || (showCuttingWeek && !weekQuery.data) ? (
                     <Skeleton className='h-64' />
                   ) : (
                     <div>
@@ -746,7 +748,18 @@ export function ProcessChartsPage() {
                     </div>
                   )
                 ) : (
-                  <ActivityTypeChart items={chartsQuery.data.byActivityType} />
+                  <div>
+                    <ActivityTypeChart items={chartsQuery.data.byActivityType} />
+                    {showWeek ? (
+                      <p className='mt-2 text-center text-xs text-neutral-700'>
+                        {weekQuery.isError
+                          ? `Não foi possível carregar o total da ${cuttingWeekLabel}.`
+                          : weekQuery.data
+                            ? `Total da ${cuttingWeekLabel}: ${weekTotal}`
+                            : `Carregando total da ${cuttingWeekLabel}...`}
+                      </p>
+                    ) : null}
+                  </div>
                 )}
               </ChartFrame>
               <ChartFrame title={isCuttingTeam ? 'Atividades por Responsável' : 'Responsável por Pedido'}>
