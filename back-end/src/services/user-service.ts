@@ -541,6 +541,7 @@ export class UserService {
         $Enums.UserDepartment.AMOSTRA,
         $Enums.UserDepartment.COMERCIAL,
         $Enums.UserDepartment.PCP,
+        $Enums.UserDepartment.DEP_TECNICO_SOLDA,
       ];
       if (!allowed.includes(department)) {
         throw new HttpError('Departamento inválido para administrador', 400);

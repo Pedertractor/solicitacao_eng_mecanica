@@ -16,6 +16,7 @@ export const USER_DEPARTMENTS = [
   'FERRAMENTARIA',
   'QUALIDADE',
   'AMOSTRA',
+  'DEP_TECNICO_SOLDA',
 ] as const;
 export type UserDepartment = (typeof USER_DEPARTMENTS)[number];
 

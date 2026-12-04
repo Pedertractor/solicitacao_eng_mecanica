@@ -10,6 +10,7 @@ import {
 } from '@/components/icons/bookmark-plus';
 import {
   SOLICITATION_CLIENT_LABELS,
+  WELDING_PRIORITY_LABELS,
   solicitationApi,
   type SolicitationStatus,
 } from '@/services/solicitation';
@@ -195,13 +196,13 @@ export function PublicSolicitationTrackPage() {
                   />
                 </div>
 
-                {query.data.department === 'DESENVOLVIMENTO_PROCESSOS' || query.data.department === 'FERRAMENTARIA' ? (
+                {query.data.department === 'DESENVOLVIMENTO_PROCESSOS' || query.data.department === 'FERRAMENTARIA' || query.data.department === 'DEP_TECNICO_SOLDA' ? (
                   <div className='grid min-w-0 max-w-full grid-cols-1 gap-3 sm:grid-cols-2'>
                     <Field
                       label='Área solicitante'
                       value={query.data.processInstructionRequester ?? '—'}
                     />
-                      {query.data.department !== 'FERRAMENTARIA' && <Field
+                      {query.data.department === 'DESENVOLVIMENTO_PROCESSOS' && <Field
                       label='Processo'
                       value={query.data.processInstructionProcess ?? '—'}
                       />}
@@ -209,6 +210,10 @@ export function PublicSolicitationTrackPage() {
                       label='Tipo'
                       value={query.data.processInstructionType ?? '—'}
                     />
+                    {query.data.department === 'DEP_TECNICO_SOLDA' && <Field
+                      label='Prioridade'
+                      value={query.data.weldingPriority ? WELDING_PRIORITY_LABELS[query.data.weldingPriority] : '—'}
+                    />}
                     <Field
                       label='Cliente'
                       value={

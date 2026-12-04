@@ -1,7 +1,7 @@
-import { ArrowDown, Check, ClipboardList, Compass, Flag, GitBranch, Layers3, ShieldCheck, Sparkles, UsersRound, Wrench, FlaskConical } from 'lucide-react';
+import { ArrowDown, Check, ClipboardList, Compass, Flag, GitBranch, Layers3, ShieldCheck, Sparkles, UsersRound, Wrench, FlaskConical, Zap } from 'lucide-react';
 import { buildSolicitationPreview, type PreviewNode, type SolicitationRoute } from '@/config/solicitation-routing';
 
-const icons = { engineering: Compass, pcp: ClipboardList, tooling: Wrench, quality: ShieldCheck, sample: FlaskConical };
+const icons = { engineering: Compass, pcp: ClipboardList, tooling: Wrench, quality: ShieldCheck, sample: FlaskConical, welding: Zap };
 
 function FlowNode({ node }: { node: PreviewNode }) {
   const Icon = icons[node.kind];

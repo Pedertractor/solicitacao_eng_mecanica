@@ -38,14 +38,28 @@ export function isAdminOf(
   return isAreaAdmin(actor.role) && actor.department === department;
 }
 
-/** Admins who manage solicitations for their department (Eng / Processos). */
+/** Admins who manage solicitations for their department (Eng / Processos / Dep. Tec. Solda). */
 export function isSolicitationAreaAdmin(
   actor: Pick<AccessActor, 'role' | 'department'>,
 ): boolean {
   return (
     isAdminOf(actor, $Enums.UserDepartment.ENG_MECANICA) ||
-    isAdminOf(actor, $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS)
+    isAdminOf(actor, $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS) ||
+    isAdminOf(actor, $Enums.UserDepartment.DEP_TECNICO_SOLDA)
   );
+}
+
+/** Areas whose admin manages only users of the same department. */
+const SELF_MANAGED_DEPARTMENTS: $Enums.UserDepartment[] = [
+  $Enums.UserDepartment.ENG_MECANICA,
+  $Enums.UserDepartment.DEP_TECNICO_SOLDA,
+];
+
+function selfManagedDepartmentOf(
+  actor: Pick<AccessActor, 'role' | 'department'>,
+): $Enums.UserDepartment | null {
+  if (!isAreaAdmin(actor.role) || !actor.department) return null;
+  return SELF_MANAGED_DEPARTMENTS.includes(actor.department) ? actor.department : null;
 }
 
 /** Platform admins who manage users / approvals for an area. */
@@ -160,8 +174,9 @@ export function canManageUser(
     return PROCESSOS_ORG_DEPARTMENTS.includes(target.department);
   }
 
-  if (isAdminOf(actor, $Enums.UserDepartment.ENG_MECANICA)) {
-    return target.department === $Enums.UserDepartment.ENG_MECANICA;
+  const ownDepartment = selfManagedDepartmentOf(actor);
+  if (ownDepartment) {
+    return target.department === ownDepartment;
   }
 
   return false;
@@ -173,7 +188,7 @@ export function canAssignRole(
 ): boolean {
   if (isSuperAdmin(actor.role)) return true;
 
-  if (isAdminOf(actor, $Enums.UserDepartment.ENG_MECANICA)) {
+  if (selfManagedDepartmentOf(actor)) {
     return (
       nextRole === $Enums.UserRole.USER || nextRole === $Enums.UserRole.ADMIN
     );
@@ -201,8 +216,9 @@ export function canAssignDepartment(
 
   if (isSuperAdmin(actor.role)) return true;
 
-  if (isAdminOf(actor, $Enums.UserDepartment.ENG_MECANICA)) {
-    return department === $Enums.UserDepartment.ENG_MECANICA;
+  const ownDepartment = selfManagedDepartmentOf(actor);
+  if (ownDepartment) {
+    return department === ownDepartment;
   }
 
   if (isAdminOf(actor, $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS)) {

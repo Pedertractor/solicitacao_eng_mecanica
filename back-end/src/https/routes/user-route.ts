@@ -33,6 +33,7 @@ const departmentEnum = [
   'FERRAMENTARIA',
   'QUALIDADE',
   'AMOSTRA',
+  'DEP_TECNICO_SOLDA',
 ] as const;
 const approvalStatusEnum = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 

@@ -100,3 +100,24 @@ describe('solicitation routing preview', () => {
     expect(changeSolicitationRequester(draft, 'Comercial')).toBe(draft);
   });
 });
+
+describe('Dep. Tec. Solda routing', () => {
+  it('fixes Comercial and Cotação, shows a single team and requires Comercial', () => {
+    const original = { ...emptyProcessInstructionDraft(), requester: 'Produção', process: 'Dobra', type: 'Atualização de Blank',
+      directTooling: true, requiresTooling: true, executionUnit: 'TRACTOR' as const, client: 'PEDERTRACTOR' as const, comments: 'Preservar' };
+    const draft = changeSolicitationDestination(original, 'DESENVOLVIMENTO_PROCESSOS', 'DEP_TECNICO_SOLDA');
+    expect(draft).toMatchObject({ requester: 'Comercial', type: 'Cotação', process: '', executionUnit: '',
+      directTooling: false, requiresTooling: false, client: 'PEDERTRACTOR', comments: 'Preservar' });
+    const route = { ...draft, destination: 'DEP_TECNICO_SOLDA' as const };
+    expect(validateSolicitationRouting(route)).toEqual({});
+    expect(validateSolicitationRouting({ ...route, requester: 'Qualidade' })).toHaveProperty('requester');
+    expect(buildSolicitationPreview(route)).toMatchObject({ mode: 'direct', title: 'Comercial → Dep. Tec. Solda' });
+    expect(buildSolicitationPreview(route).lanes.flat().map((node) => node.kind)).toEqual(['welding']);
+    expect(changeSolicitationDestination(draft, 'DEP_TECNICO_SOLDA', 'DESENVOLVIMENTO_PROCESSOS')).toMatchObject({ type: '', process: '' });
+    const markup = renderToStaticMarkup(createElement(SolicitationRoutingStep, {
+      destination: 'DEP_TECNICO_SOLDA', value: draft, errors: {}, onChange: () => {}, onDestinationChange: () => {},
+    }));
+    expect(markup).toContain('Dep. Tec. Solda');
+    for (const label of ['Produção', 'Qualidade', 'Ajuste o caminho']) expect(markup).not.toContain(label);
+  });
+});

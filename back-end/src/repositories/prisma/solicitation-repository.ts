@@ -47,6 +47,7 @@ export class SolicitationPrismaRepository {
     requiresTooling?: boolean;
     executionUnit?: $Enums.Unit | null;
     directTooling?: boolean;
+    weldingPriority?: $Enums.WeldingPriority | null;
   }): Promise<SolicitationWithWorkflow> {
     let lastError: unknown;
 
@@ -288,6 +289,17 @@ export class SolicitationPrismaRepository {
     return await this.prisma.solicitation.update({
       where: { id },
       data: { kind },
+      include: workflowStagesInclude,
+    });
+  }
+
+  async updateWeldingPriority(
+    id: string,
+    weldingPriority: $Enums.WeldingPriority,
+  ): Promise<SolicitationWithWorkflow> {
+    return await this.prisma.solicitation.update({
+      where: { id },
+      data: { weldingPriority },
       include: workflowStagesInclude,
     });
   }

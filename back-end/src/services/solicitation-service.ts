@@ -54,6 +54,7 @@ import { WorkflowStagePrismaRepository } from '../repositories/prisma/workflow-s
 import type { SolicitationWithWorkflow } from '../repositories/prisma/solicitation-repository.js';
 
 const ENGINEERING_QUEUE_LIMIT = 200;
+const WELDING_QUOTE_TYPE = 'Cotação';
 
 export function mapSolicitation(row: SolicitationWithWorkflow | {
   id: string;
@@ -83,6 +84,7 @@ export function mapSolicitation(row: SolicitationWithWorkflow | {
   activityType: $Enums.SolicitationActivityType | null;
   productType: $Enums.SolicitationProductType | null;
   priority: $Enums.SolicitationPriority | null;
+  weldingPriority?: $Enums.WeldingPriority | null;
   status: $Enums.SolicitationStatus;
   statusUpdatedAt: Date | null;
   statusUpdatedByUserId: string | null;
@@ -133,6 +135,7 @@ export function mapSolicitation(row: SolicitationWithWorkflow | {
     activityType: row.activityType,
     productType: row.productType,
     priority: row.priority,
+    weldingPriority: row.weldingPriority ?? null,
     status: row.status,
     statusUpdatedAt: row.statusUpdatedAt?.toISOString() ?? null,
     statusUpdatedByUserId: row.statusUpdatedByUserId,
@@ -275,6 +278,7 @@ function mapPublicTicket(row: {
   deliveryDate: Date | null;
   partNumbers: string | null;
   fileLink: string | null;
+  weldingPriority?: $Enums.WeldingPriority | null;
   status: $Enums.SolicitationStatus;
   statusUpdatedAt: Date | null;
   createdAt: Date;
@@ -302,6 +306,7 @@ function mapPublicTicket(row: {
     deliveryDate: toDateOnly(row.deliveryDate),
     partNumbers: row.partNumbers,
     fileLink: row.fileLink,
+    weldingPriority: row.weldingPriority ?? null,
     createdAt: row.createdAt.toISOString(),
     statusUpdatedAt: row.statusUpdatedAt?.toISOString() ?? null,
     workflow: mapWorkflow({
@@ -436,6 +441,17 @@ export class SolicitationService {
           comments?: string | undefined;
         }
       | {
+          department: 'DEP_TECNICO_SOLDA';
+          processInstructionRequester: string;
+          processInstructionType: string;
+          processInstructionProcess?: null | undefined;
+          client: $Enums.SolicitationClient;
+          partNumbers: string;
+          fileLink: string;
+          comments?: string | undefined;
+          weldingPriority: $Enums.WeldingPriority;
+        }
+      | {
           department: 'DESENVOLVIMENTO_PROCESSOS';
           processInstructionRequester: string;
           processInstructionProcess: string;
@@ -456,6 +472,11 @@ export class SolicitationService {
     if (directCommercialTooling && (input.processInstructionRequester !== 'Comercial'
       || input.processInstructionType !== 'Simulação Comercial' || input.processInstructionProcess != null)) {
       throw new HttpError('Ferramentaria exige Comercial e Simulação Comercial, sem processo', 400);
+    }
+    const weldingQuote = input.department === 'DEP_TECNICO_SOLDA';
+    if (weldingQuote && (input.processInstructionRequester !== 'Comercial'
+      || input.processInstructionType !== WELDING_QUOTE_TYPE || input.processInstructionProcess != null)) {
+      throw new HttpError('Dep. Tec. Solda exige Comercial e Cotação, sem processo', 400);
     }
     const isComercial = (input.department === 'DESENVOLVIMENTO_PROCESSOS' || directCommercialTooling)
       && input.processInstructionRequester.trim() === 'Comercial';
@@ -490,6 +511,35 @@ export class SolicitationService {
             fileLink: (() => {
               try { return optionalHttpsUrl(input.fileLink ?? ''); }
               catch { throw new HttpError('Link de arquivos inválido.', 400); }
+            })(),
+          }
+        : input.department === 'DEP_TECNICO_SOLDA'
+        ? {
+            title: `${WELDING_QUOTE_TYPE} — Dep. Tec. Solda`,
+            description: input.comments?.trim() ?? '',
+            client: input.client,
+            processInstructionRequester: 'Comercial',
+            processInstructionProcess: null,
+            processInstructionType: WELDING_QUOTE_TYPE,
+            processInstructionDeadlineLabel: 'Não definido',
+            processInstructionDeadlineDate: 'A definir',
+            weldingPriority: (() => {
+              if (!Object.values($Enums.WeldingPriority).includes(input.weldingPriority)) {
+                throw new HttpError('Selecione a prioridade.', 400);
+              }
+              return input.weldingPriority;
+            })(),
+            partNumbers: await (async () => {
+              const resolved = await this.resolvePartNumbers(input.partNumbers);
+              if (!resolved) throw new HttpError('Informe ao menos um part number.', 400);
+              return resolved;
+            })(),
+            fileLink: (() => {
+              let link: string | null;
+              try { link = optionalHttpsUrl(input.fileLink); }
+              catch { throw new HttpError('Link de arquivos inválido.', 400); }
+              if (!link) throw new HttpError('Link de arquivos é obrigatório.', 400);
+              return link;
             })(),
           }
         : input.department === 'DESENVOLVIMENTO_PROCESSOS'
@@ -759,6 +809,24 @@ export class SolicitationService {
     return mapSolicitation(updated);
   }
 
+  async updateWeldingPriority(
+    id: string,
+    weldingPriority: $Enums.WeldingPriority,
+    actingUserId: string,
+  ) {
+    await this.assertAccessible(id, await this.loadActor(actingUserId), true);
+    const repo = new SolicitationPrismaRepository(prisma);
+    const existing = await repo.findById(id);
+    if (!existing) {
+      throw new HttpError('Solicitação não encontrada', 404);
+    }
+    if (existing.department !== $Enums.UserDepartment.DEP_TECNICO_SOLDA) {
+      throw new HttpError('Prioridade disponível apenas para Dep. Tec. Solda', 400);
+    }
+    const updated = await repo.updateWeldingPriority(id, weldingPriority);
+    return mapSolicitation(updated);
+  }
+
   async updateOfNumber(
     id: string,
     ofNumber: string | null,
@@ -939,6 +1007,10 @@ export class SolicitationService {
 
       if (existing.directTooling) {
         throw new HttpError('Fluxo direto para Ferramentaria não possui etapa de Engenharia', 400);
+      }
+
+      if (existing.department === $Enums.UserDepartment.DEP_TECNICO_SOLDA) {
+        throw new HttpError('Cotações do Dep. Tec. Solda são finalizadas no PederFlow, sem Kairo', 400);
       }
 
       if (listLinkedKairoCardIds(existing).length > 0) {

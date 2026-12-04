@@ -108,3 +108,17 @@ for (const [name, config] of Object.entries({ frontend, backend })) {
     });
   });
 }
+
+describe('Dep. Tec. Solda quote fields', () => {
+  const valid = { weldingPriority: 'URGENTE', client: 'PEDERTRACTOR', partNumbers: ['PN-1'], fileLink: 'https://files.example.com/quote' };
+  it('accepts priority, client, at least one part number and a valid link', () => {
+    expect(frontend.validateWeldingQuoteFields(valid)).toEqual({});
+  });
+  it('requires every field and a valid http(s) link', () => {
+    expect(frontend.validateWeldingQuoteFields({ weldingPriority: '', client: '', partNumbers: [], fileLink: '' }))
+      .toEqual({ weldingPriority: 'Selecione a prioridade.', client: 'Selecione o cliente.',
+        partNumbers: 'Informe ao menos um part number.', fileLink: 'Informe o link de arquivos.' });
+    expect(frontend.validateWeldingQuoteFields({ ...valid, partNumbers: ['  '] })).toHaveProperty('partNumbers');
+    expect(frontend.validateWeldingQuoteFields({ ...valid, fileLink: 'ftp://files.example.com' })).toHaveProperty('fileLink', 'Link de arquivos inválido.');
+  });
+});

@@ -61,6 +61,30 @@ export type SolicitationPriority =
   | 'SEM_CLASSIFICACAO'
   | 'URGENTE';
 
+/** Prioridade da cotação do Dep. Tec. Solda, informada na abertura. */
+export type WeldingPriority =
+  | 'EXTREMA'
+  | 'URGENTE'
+  | 'NORMAL'
+  | 'BAIXA'
+  | 'PREPARACAO';
+
+export const WELDING_PRIORITY_OPTIONS: readonly WeldingPriority[] = [
+  'EXTREMA',
+  'URGENTE',
+  'NORMAL',
+  'BAIXA',
+  'PREPARACAO',
+];
+
+export const WELDING_PRIORITY_LABELS: Record<WeldingPriority, string> = {
+  EXTREMA: '1 - Extrema',
+  URGENTE: '2 - Urgente',
+  NORMAL: '3 - Normal',
+  BAIXA: '4 - Baixa',
+  PREPARACAO: '5 - Preparação',
+};
+
 export type SolicitationKind = 'PROJETO' | 'ATIVIDADE';
 
 export type PcpStageKind = 'PCP_FERRAMENTARIA' | 'PCP_AMOSTRA';
@@ -140,6 +164,7 @@ export interface Solicitation {
   activityType: SolicitationActivityType | null;
   productType: SolicitationProductType | null;
   priority: SolicitationPriority | null;
+  weldingPriority?: WeldingPriority | null;
   status: SolicitationStatus;
   statusUpdatedAt: string | null;
   statusUpdatedByUserId: string | null;
@@ -180,6 +205,7 @@ export interface PublicSolicitationTicket {
   deliveryDate: string | null;
   partNumbers: string | null;
   fileLink: string | null;
+  weldingPriority?: WeldingPriority | null;
   createdAt: string;
   statusUpdatedAt: string | null;
   workflow: SolicitationWorkflow | null;
@@ -227,6 +253,16 @@ export type CreateSolicitationPayload =
       partNumbers?: string;
       fileLink?: string;
       comments?: string;
+    })
+  | (CreateSolicitationBase & {
+      department: 'DEP_TECNICO_SOLDA';
+      processInstructionRequester: 'Comercial';
+      processInstructionType: 'Cotação';
+      client: SolicitationClient;
+      partNumbers: string;
+      fileLink: string;
+      comments?: string;
+      weldingPriority: WeldingPriority;
     })
   | (CreateSolicitationBase & {
       department: 'ENG_MECANICA';
@@ -471,6 +507,17 @@ export const solicitationApi = {
     const { data } = await api.patch<{ solicitation: Solicitation }>(
       `${BASE}/${id}/of`,
       { ofNumber },
+    );
+    return data.solicitation;
+  },
+
+  async updateWeldingPriority(
+    id: string,
+    weldingPriority: WeldingPriority,
+  ): Promise<Solicitation> {
+    const { data } = await api.patch<{ solicitation: Solicitation }>(
+      `${BASE}/${id}/welding-priority`,
+      { weldingPriority },
     );
     return data.solicitation;
   },

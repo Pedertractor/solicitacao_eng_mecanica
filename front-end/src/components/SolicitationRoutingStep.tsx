@@ -1,7 +1,7 @@
-import { ArrowUpRight, Check, Cog, Compass, SlidersHorizontal, Wrench } from 'lucide-react';
+import { ArrowUpRight, Check, Cog, Compass, SlidersHorizontal, Wrench, Zap } from 'lucide-react';
 import { PROCESS_REQUESTERS } from '@/config/process-instruction';
 import type { ProcessInstructionDraft } from '@/config/process-instruction-draft';
-import { changeSolicitationRequester, SOLICITATION_DESTINATIONS, type SolicitationDestination, type SolicitationRoutingErrors } from '@/config/solicitation-routing';
+import { changeSolicitationRequester, isComercialOnlyDestination, SOLICITATION_DESTINATIONS, type SolicitationDestination, type SolicitationRoutingErrors } from '@/config/solicitation-routing';
 import { ComercialWorkflowOptions } from '@/components/ComercialWorkflowOptions';
 
 export function SolicitationRoutingStep({ destination, onDestinationChange, value, onChange, errors }: {
@@ -18,7 +18,8 @@ export function SolicitationRoutingStep({ destination, onDestinationChange, valu
         <p className='solicitation-field-hint'>Escolha a equipe que vai receber o chamado.</p>
         <div className='solicitation-destinations'>
           {SOLICITATION_DESTINATIONS.map(({ value: destinationValue, label, description }) => {
-            const Icon = destinationValue === 'ENG_MECANICA' ? Cog : destinationValue === 'FERRAMENTARIA' ? Wrench : Compass;
+            const Icon = destinationValue === 'ENG_MECANICA' ? Cog : destinationValue === 'FERRAMENTARIA' ? Wrench
+              : destinationValue === 'DEP_TECNICO_SOLDA' ? Zap : Compass;
             const selected = destination === destinationValue;
             return (
               <button key={destinationValue} type='button' className='solicitation-destination' aria-pressed={selected}
@@ -37,7 +38,7 @@ export function SolicitationRoutingStep({ destination, onDestinationChange, valu
         <legend><span className='solicitation-field-number'>02</span> Qual departamento está solicitando?</legend>
         <p className='solicitation-field-hint'>A origem ajuda a definir as etapas necessárias.</p>
         <div className='solicitation-requesters'>
-          {(destination === 'FERRAMENTARIA' ? ['Comercial'] : PROCESS_REQUESTERS).map((requester) => (
+          {(isComercialOnlyDestination(destination) ? ['Comercial'] : PROCESS_REQUESTERS).map((requester) => (
             <button type='button' key={requester} aria-pressed={value.requester === requester}
               onClick={() => onChange(changeSolicitationRequester(value, requester))}>
               {requester}{value.requester === requester && <Check size={13} aria-hidden />}

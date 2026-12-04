@@ -205,6 +205,7 @@ describe('stage decline ownership', () => {
     { role: 'ADMIN', department: 'COMERCIAL', stages: [] },
     { role: 'USER', department: 'DESENVOLVIMENTO_PROCESSOS', stages: [] },
     { role: 'ADMIN', department: 'ENG_MECANICA', stages: [] },
+    { role: 'ADMIN', department: 'DEP_TECNICO_SOLDA', stages: [] },
   ] as const;
   for (const owner of owners) for (const stage of Object.values($Enums.WorkflowStage)) {
     it(`${owner.role}/${owner.department} decline ${stage}`, () => {
@@ -246,6 +247,44 @@ describe('PCP and Commercial department security matrix', () => {
   }
 });
 
+
+describe('Dep. Tec. Solda access', () => {
+  const solda = { role: $Enums.UserRole.ADMIN, department: $Enums.UserDepartment.DEP_TECNICO_SOLDA,
+    cardNumber: 'admin', unit: $Enums.Unit.PEDERTRACTOR };
+  const quote = { department: $Enums.UserDepartment.DEP_TECNICO_SOLDA, cardNumber: 'other',
+    unit: $Enums.Unit.TRACTOR, processInstructionRequester: 'Comercial', workflowStages: [] };
+
+  it('lets the team admin manage only its own quotes', () => {
+    expect(canManageSolicitations(solda)).toBe(true);
+    expect(solicitationScope(solda)).toEqual({ department: 'DEP_TECNICO_SOLDA' });
+    expect(canAccessSolicitation(solda, quote)).toBe(true);
+    expect(canAccessSolicitation(solda, { ...quote, department: $Enums.UserDepartment.ENG_MECANICA })).toBe(false);
+    expect(canAccessWorkflow(solda)).toBe(false);
+    expect(canAccessProcessCharts(solda)).toBe(false);
+  });
+
+  it('keeps quotes out of Comercial, Processos and other operators', () => {
+    for (const department of ['COMERCIAL', 'PCP', 'FERRAMENTARIA', 'DESENVOLVIMENTO_PROCESSOS', 'ENG_MECANICA'] as const) {
+      const actor = { role: $Enums.UserRole.ADMIN, department, cardNumber: 'admin', unit: $Enums.Unit.PEDERTRACTOR };
+      expect(canAccessSolicitation(actor, quote)).toBe(false);
+    }
+  });
+
+  it('lets the team admin manage only its own users', () => {
+    expect(canAssignRole(solda, 'ADMIN')).toBe(true);
+    expect(canAssignRole(solda, 'SUPER_ADMIN')).toBe(false);
+    expect(canAssignDepartment(solda, 'USER', 'DEP_TECNICO_SOLDA')).toBe(true);
+    expect(canAssignDepartment(solda, 'ADMIN', 'ENG_MECANICA')).toBe(false);
+    expect(canManageUser(solda, { role: 'USER', department: 'DEP_TECNICO_SOLDA' })).toBe(true);
+    expect(canManageUser(solda, { role: 'USER', department: 'ENG_MECANICA' })).toBe(false);
+    const eng = { role: $Enums.UserRole.ADMIN, department: $Enums.UserDepartment.ENG_MECANICA };
+    const processos = { role: $Enums.UserRole.ADMIN, department: $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS };
+    for (const other of [eng, processos]) {
+      expect(canManageUser(other, { role: 'USER', department: 'DEP_TECNICO_SOLDA' })).toBe(false);
+      expect(canAssignDepartment(other, 'USER', 'DEP_TECNICO_SOLDA')).toBe(false);
+    }
+  });
+});
 
 describe('Commercial indicators access', () => {
   it.each(['USER', 'ADMIN', 'SUPER_ADMIN'] as const)('limits Commercial indicators for %s', (role) => {

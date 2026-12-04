@@ -17,6 +17,7 @@ export const DEPARTMENT_LABELS: Record<UserDepartment, string> = {
   AMOSTRA: 'Amostra',
   COMERCIAL: 'Comercial',
   PCP: 'PCP',
+  DEP_TECNICO_SOLDA: 'Dep. Tec. Solda',
 };
 
 export const APPROVAL_STATUS_LABELS: Record<UserApprovalStatus, string> = {
@@ -33,6 +34,7 @@ const ADMIN_DEPARTMENT_LABELS: Partial<Record<UserDepartment, string>> = {
   AMOSTRA: 'Adm. Amostra',
   COMERCIAL: 'Adm. Comercial',
   PCP: 'Adm. PCP',
+  DEP_TECNICO_SOLDA: 'Adm. Tec. Solda',
 };
 
 export function roleLabel(

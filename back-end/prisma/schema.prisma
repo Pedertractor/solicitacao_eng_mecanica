@@ -44,6 +44,7 @@ enum UserDepartment {
   FERRAMENTARIA
   QUALIDADE
   AMOSTRA
+  DEP_TECNICO_SOLDA
 }
 
 enum UserApprovalStatus {
@@ -118,6 +119,14 @@ enum SolicitationPriority {
   NORMAL
   SEM_CLASSIFICACAO
   URGENTE
+}
+
+enum WeldingPriority {
+  EXTREMA
+  URGENTE
+  NORMAL
+  BAIXA
+  PREPARACAO
 }
 
 enum SolicitationKind {
@@ -214,6 +223,7 @@ model Solicitation {
   activityType SolicitationActivityType?
   productType  SolicitationProductType?
   priority     SolicitationPriority?
+  weldingPriority WeldingPriority?
 
   status                SolicitationStatus @default(PENDING)
   statusUpdatedAt       DateTime?

@@ -1,4 +1,4 @@
-import type { SolicitationClient } from '@/services/solicitation';
+import type { SolicitationClient, WeldingPriority } from '@/services/solicitation';
 import type { Unit } from '@/types/auth';
 
 export type ProcessInstructionDraft = {
@@ -13,6 +13,8 @@ export type ProcessInstructionDraft = {
   requiresTooling: boolean;
   executionUnit: Unit | '';
   directTooling: boolean;
+  /** Usado apenas na cotação do Dep. Tec. Solda. */
+  weldingPriority: WeldingPriority | '';
 };
 
 export function emptyProcessInstructionDraft(): ProcessInstructionDraft {
@@ -28,5 +30,6 @@ export function emptyProcessInstructionDraft(): ProcessInstructionDraft {
     requiresTooling: false,
     executionUnit: '',
     directTooling: false,
+    weldingPriority: '',
   };
 }

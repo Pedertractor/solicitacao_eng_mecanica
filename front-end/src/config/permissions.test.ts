@@ -151,6 +151,7 @@ describe('stage decline ownership', () => {
     { role: 'ADMIN', department: 'QUALIDADE', stages: ['QUALIDADE'] },
     { role: 'ADMIN', department: 'AMOSTRA', stages: ['AMOSTRA'] },
     { role: 'ADMIN', department: 'ENG_MECANICA', stages: [] },
+    { role: 'ADMIN', department: 'DEP_TECNICO_SOLDA', stages: [] },
     { role: 'SUPER_ADMIN', department: null, stages: [] },
     { role: 'SUPER_ADMIN', department: 'QUALIDADE', stages: [] },
     { role: 'USER', department: 'QUALIDADE', stages: [] },
@@ -175,6 +176,24 @@ describe('department-based PCP and Commercial access', () => {
   });
 });
 
+
+describe('Dep. Tec. Solda accounts', () => {
+  it('manages own solicitations and users, without workflow or indicators', () => {
+    expect(canManageSolicitations('ADMIN', 'DEP_TECNICO_SOLDA')).toBe(true);
+    expect(canManageSolicitations('USER', 'DEP_TECNICO_SOLDA')).toBe(false);
+    expect(canAccessWorkflow('ADMIN', 'DEP_TECNICO_SOLDA')).toBe(false);
+    expect(canAccessProcessCharts('ADMIN', 'DEP_TECNICO_SOLDA')).toBe(false);
+    expect(assignableRoles('ADMIN', 'DEP_TECNICO_SOLDA')).toEqual(['USER', 'ADMIN']);
+    expect(assignableDepartments('ADMIN', 'DEP_TECNICO_SOLDA', 'ADMIN')).toEqual(['DEP_TECNICO_SOLDA']);
+    expect(assignableDepartments('SUPER_ADMIN', null, 'ADMIN')).toContain('DEP_TECNICO_SOLDA');
+    expect(assignableDepartments('ADMIN', 'DESENVOLVIMENTO_PROCESSOS', 'ADMIN')).not.toContain('DEP_TECNICO_SOLDA');
+    expect(assignableDepartments('ADMIN', 'ENG_MECANICA', 'ADMIN')).not.toContain('DEP_TECNICO_SOLDA');
+    expect(getSidebarNavItemsForRole('ADMIN', 'DEP_TECNICO_SOLDA').map((item) => item.path)).toEqual(['/solicitacoes', '/usuarios']);
+    expect(canRoleAccessPath('ADMIN', '/usuarios', 'DEP_TECNICO_SOLDA')).toBe(true);
+    expect(canRoleAccessPath('ADMIN', '/workflow', 'DEP_TECNICO_SOLDA')).toBe(false);
+    expect(getHomePathForRole('ADMIN', 'DEP_TECNICO_SOLDA')).toBe('/solicitacoes');
+  });
+});
 
 describe('Commercial indicators navigation', () => {
   it('shows indicators and permits direct navigation for the Commercial admin', () => {

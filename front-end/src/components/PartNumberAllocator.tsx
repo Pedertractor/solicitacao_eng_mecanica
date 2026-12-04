@@ -12,9 +12,13 @@ function samePart(left: string, right: string) {
 export function PartNumberAllocator({
   value,
   onChange,
+  required = false,
+  error,
 }: {
   value: string[];
   onChange: (parts: string[]) => void;
+  required?: boolean;
+  error?: string;
 }) {
   const [query, setQuery] = useState('');
   const [message, setMessage] = useState<string | null>(null);
@@ -34,7 +38,10 @@ export function PartNumberAllocator({
 
   return (
     <div className='grid gap-2'>
-      <Label htmlFor='partNumber'>partnumber (P.N)</Label>
+      <Label htmlFor='partNumber'>
+        partnumber (P.N)
+        {required ? <span className='text-destructive'> *</span> : null}
+      </Label>
       <div className='flex gap-2'>
         <Input
           id='partNumber'
@@ -50,7 +57,7 @@ export function PartNumberAllocator({
               addPart();
             }
           }}
-          aria-invalid={Boolean(message)}
+          aria-invalid={Boolean(message || error)}
         />
         <Button type='button' variant='outline' disabled={!trimmedQuery} onClick={addPart}>
           Adicionar
@@ -58,6 +65,7 @@ export function PartNumberAllocator({
       </div>
       <p className='text-sm text-muted-foreground'>Digite o part number e clique em Adicionar ou pressione Enter.</p>
       {message && <p role='alert' className='text-sm text-destructive'>{message}</p>}
+      {error && !message && <p role='alert' className='text-sm text-destructive'>{error}</p>}
       {value.length > 0 && (
         <ul className='grid grid-cols-3 gap-2'>
           {value.map((part) => (

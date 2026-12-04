@@ -125,6 +125,75 @@ describe('Comercial solicitation creation', () => {
     } finally { await app.close(); }
   });
 
+  describe('Dep. Tec. Solda quotes', () => {
+    const quote = { ...base, department: 'DEP_TECNICO_SOLDA' as const,
+      processInstructionRequester: 'Comercial', processInstructionType: 'Cotação',
+      client: 'JOHN_DEERE_CATALAO' as const, partNumbers: 'PN-1, pn-1, PN-2', fileLink: 'https://files.example.com/quote',
+      weldingPriority: 'URGENTE' as const };
+
+    it('creates a Comercial quote without workflow, execution unit or Kairo routing', async () => {
+      const result = await service.create({ ...quote, comments: 'Cotar solda' });
+      expect(stored).toMatchObject({ department: 'DEP_TECNICO_SOLDA', title: 'Cotação — Dep. Tec. Solda',
+        description: 'Cotar solda', processInstructionRequester: 'Comercial', processInstructionProcess: null,
+        processInstructionType: 'Cotação', processInstructionDeadlineLabel: 'Não definido',
+        processInstructionDeadlineDate: 'A definir', client: 'JOHN_DEERE_CATALAO', partNumbers: 'PN-1, PN-2',
+        fileLink: 'https://files.example.com/quote', executionUnit: null, directTooling: false, requiresTooling: false,
+        weldingPriority: 'URGENTE' });
+      expect(result).toMatchObject({ department: 'DEP_TECNICO_SOLDA', workflow: null });
+      expect(WorkflowStagePrismaRepository.prototype.createStages).not.toHaveBeenCalled();
+      expect(UserService.prototype.listAreaAdminsWithNotificationEmail).toHaveBeenCalledWith('DEP_TECNICO_SOLDA');
+    });
+
+    it('rejects other requesters, types, processes and execution units before external lookups', async () => {
+      for (const input of [
+        { ...quote, processInstructionRequester: 'Engenharia' },
+        { ...quote, processInstructionType: 'Simulação Comercial' },
+        { ...quote, processInstructionProcess: 'Corte' as unknown as null },
+        { ...quote, executionUnit: 'TRACTOR' as const },
+      ]) {
+        await expect(service.create(input)).rejects.toMatchObject({ statusCode: 400 });
+      }
+      expect(service.validateRequester).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['missing part numbers', { partNumbers: ' , ' }],
+      ['missing link', { fileLink: '  ' }],
+      ['invalid link', { fileLink: 'ftp://files.example.com/quote' }],
+      ['invalid priority', { weldingPriority: 'SEM_CLASSIFICACAO' as unknown as 'URGENTE' }],
+    ])('rejects %s', async (_label, override) => {
+      await expect(service.create({ ...quote, ...override })).rejects.toMatchObject({ statusCode: 400 });
+      expect(SolicitationPrismaRepository.prototype.create).not.toHaveBeenCalled();
+    });
+
+    it('validates the public API payload', async () => {
+      vi.spyOn(SolicitationService.prototype, 'validateRequester').mockImplementation(service.validateRequester);
+      vi.spyOn(SolicitationService.prototype, 'getSectorByCostCenter').mockImplementation(service.getSectorByCostCenter);
+      const app = Fastify();
+      app.setErrorHandler(apiErrorHandler);
+      app.register(solicitationRoutes, { prefix: '/api/solicitations' });
+      try {
+        const response = await app.inject({ method: 'POST', url: '/api/solicitations/', payload: quote });
+        expect(response.statusCode).toBe(201);
+        expect(response.json().solicitation).toMatchObject({ department: 'DEP_TECNICO_SOLDA',
+          processInstructionType: 'Cotação', workflow: null });
+        vi.mocked(service.validateRequester).mockClear();
+        for (const invalid of [
+          { ...quote, processInstructionRequester: 'Engenharia' },
+          { ...quote, processInstructionType: 'Simulação Comercial' },
+          { ...quote, partNumbers: undefined },
+          { ...quote, fileLink: '' },
+          { ...quote, client: undefined },
+          { ...quote, weldingPriority: undefined },
+          { ...quote, weldingPriority: 'SEM_CLASSIFICACAO' },
+        ]) {
+          expect((await app.inject({ method: 'POST', url: '/api/solicitations/', payload: invalid })).statusCode).toBe(400);
+        }
+        expect(service.validateRequester).not.toHaveBeenCalled();
+      } finally { await app.close(); }
+    });
+  });
+
   it('rejects execution units and direct routing for other requesters and departments', async () => {
     for (const input of [
       { ...commercial, processInstructionRequester: 'Engenharia', directTooling: true },

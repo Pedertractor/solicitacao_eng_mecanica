@@ -24,6 +24,7 @@ import {
   updateSolicitationReview,
   updateSolicitationStatus,
   updateSolicitationOf,
+  updateSolicitationWeldingPriority,
   sendSolicitationToKairo,
   syncPendingSolicitationsFromKairo,
   syncSampleFromKairo,
@@ -33,7 +34,7 @@ import {
 } from '../controllers/solicitation-controller.js';
 
 const unitEnum = ['PEDERTRACTOR', 'TRACTOR'] as const;
-const departmentEnum = ['ENG_MECANICA', 'DESENVOLVIMENTO_PROCESSOS', 'FERRAMENTARIA'] as const;
+const departmentEnum = ['ENG_MECANICA', 'DESENVOLVIMENTO_PROCESSOS', 'FERRAMENTARIA', 'DEP_TECNICO_SOLDA'] as const;
 const statusEnum = [
   'PENDING',
   'IN_REVIEW',
@@ -96,6 +97,14 @@ const priorityEnum = [
   'NORMAL',
   'SEM_CLASSIFICACAO',
   'URGENTE',
+] as const;
+
+const weldingPriorityEnum = [
+  'EXTREMA',
+  'URGENTE',
+  'NORMAL',
+  'BAIXA',
+  'PREPARACAO',
 ] as const;
 
 const kindEnum = ['PROJETO', 'ATIVIDADE'] as const;
@@ -180,6 +189,7 @@ const solicitationSchema = {
       enum: [...productTypeEnum, null],
     },
     priority: { type: ['string', 'null'], enum: [...priorityEnum, null] },
+    weldingPriority: { type: ['string', 'null'], enum: [...weldingPriorityEnum, null] },
     status: { type: 'string', enum: statusEnum },
     statusUpdatedAt: { type: ['string', 'null'], format: 'date-time' },
     statusUpdatedByUserId: { type: ['string', 'null'] },
@@ -229,6 +239,7 @@ const publicTicketSchema = {
     deliveryDate: { type: ['string', 'null'] },
     partNumbers: { type: ['string', 'null'] },
     fileLink: { type: ['string', 'null'] },
+    weldingPriority: { type: ['string', 'null'], enum: [...weldingPriorityEnum, null] },
     createdAt: { type: 'string', format: 'date-time' },
     statusUpdatedAt: { type: ['string', 'null'], format: 'date-time' },
     workflow: { anyOf: [workflowSchema, { type: 'null' }] },
@@ -392,6 +403,7 @@ export async function solicitationRoutes(app: FastifyInstance) {
             requiresTooling: { type: 'boolean' },
             executionUnit: { type: 'string', enum: unitEnum },
             directTooling: { type: 'boolean' },
+            weldingPriority: { type: 'string', enum: weldingPriorityEnum },
           },
         },
         response: {
@@ -1068,6 +1080,44 @@ export async function solicitationRoutes(app: FastifyInstance) {
       },
     },
     updateSolicitationOf,
+  );
+
+  app.patch(
+    '/:id/welding-priority',
+    {
+      preHandler: [authMiddleware, roleMiddleware(AREA_ADMIN_ROLES)],
+      schema: {
+        tags: ['solicitations'],
+        summary: 'Alterar prioridade da cotação do Dep. Tec. Solda (admin)',
+        security: [{ bearerAuth: [] }],
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+          },
+        },
+        body: {
+          type: 'object',
+          required: ['weldingPriority'],
+          properties: {
+            weldingPriority: { type: 'string', enum: weldingPriorityEnum },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              solicitation: solicitationSchema,
+            },
+          },
+          400: errorResponseSchema,
+          403: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    updateSolicitationWeldingPriority,
   );
 
   app.post(
