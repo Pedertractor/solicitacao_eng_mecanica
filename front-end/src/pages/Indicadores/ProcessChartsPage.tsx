@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, format, getISOWeek, startOfWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -155,10 +155,14 @@ function PeriodValuePicker({
   const [pickerYear, setPickerYear] = useState(() => anchor.getFullYear());
   const [pageStart, setPageStart] = useState(() => yearPageStart(anchor.getFullYear()));
 
-  useEffect(() => {
+  // Volta o seletor para o ano da data escolhida quando ela ou o período mudam.
+  const syncKey = `${period}|${anchor.getTime()}`;
+  const [syncedKey, setSyncedKey] = useState(syncKey);
+  if (syncKey !== syncedKey) {
+    setSyncedKey(syncKey);
     setPickerYear(anchor.getFullYear());
     setPageStart(yearPageStart(anchor.getFullYear()));
-  }, [anchor, period]);
+  }
 
   if (period === 'week') {
     const weekStart = startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON });
@@ -470,7 +474,7 @@ function ResponsibleChart({ items, color = RESPONSIBLE_COLOR, maxBarSize = 72 }:
 }
 
 export function ProcessChartsPage() {
-  const [teamId, setTeamId] = useState('');
+  const [selectedTeamId, setSelectedTeamId] = useState('');
   const [period, setPeriod] = useState<ProcessChartPeriod>('month');
   const [anchor, setAnchor] = useState(() => new Date());
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -496,11 +500,9 @@ export function ProcessChartsPage() {
     });
   }, [teamsQuery.data]);
 
-  useEffect(() => {
-    if (teamId || teams.length === 0) return;
-    const first = teams.find((team) => team.active) ?? teams[0];
-    if (first) setTeamId(first.id);
-  }, [teamId, teams]);
+  // Sem escolha do usuário, usa o primeiro time ativo (ou o primeiro da lista).
+  const defaultTeamId = (teams.find((team) => team.active) ?? teams[0])?.id ?? '';
+  const teamId = selectedTeamId || defaultTeamId;
 
   const chartsQuery = useQuery({
     queryKey: ['process-charts', teamId, period, anchorDate],
@@ -572,7 +574,7 @@ export function ProcessChartsPage() {
             <Label htmlFor='process-chart-team'>Time</Label>
             <Select
               value={teamId}
-              onValueChange={setTeamId}
+              onValueChange={setSelectedTeamId}
               disabled={teamsQuery.isLoading || teams.length === 0}
             >
               <SelectTrigger id='process-chart-team' className='mt-1'>

@@ -59,18 +59,13 @@ export function NewUserPage() {
   const [departmentDraft, setDepartmentDraft] = useState<UserDepartment>(
     authUser?.department ?? 'ENG_MECANICA',
   );
+  // Derivado: se o rascunho não vale para o papel atual, usa a primeira opção válida.
   const department = departmentOptions.includes(departmentDraft)
     ? departmentDraft
     : (departmentOptions[0] ?? 'ENG_MECANICA');
   const [validateError, setValidateError] = useState<string | null>(null);
   const [validateLoading, setValidateLoading] = useState(false);
   const validateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!departmentOptions.includes(departmentDraft) && departmentOptions[0]) {
-      setDepartmentDraft(departmentOptions[0]);
-    }
-  }, [departmentDraft, departmentOptions]);
 
   const validateEmployee = useCallback(async () => {
     const card = cardNumberForApi(cardNumber);

@@ -201,10 +201,8 @@ export function isProcessEngineeringLead(
   return role === 'ADMIN' && department === 'DESENVOLVIMENTO_PROCESSOS';
 }
 
-export function canAccessOfTracking(
-  role: UserRole,
-  _department?: UserDepartment | null,
-): boolean {
+/** Rastreio de OF: qualquer admin de área ou super admin (independe do departamento). */
+export function canAccessOfTracking(role: UserRole): boolean {
   return role === 'SUPER_ADMIN' || role === 'ADMIN';
 }
 

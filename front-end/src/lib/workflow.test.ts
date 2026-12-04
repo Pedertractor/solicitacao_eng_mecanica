@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkflowTimeline } from '@/components/workflow/WorkflowTimeline';
-import { EMPTY_COMERCIAL_FILTERS, filterComercialItems } from '@/pages/Workflow/comercial-filters';
+import { EMPTY_COMERCIAL_FILTERS, filterComercialItems } from '@/pages/Workflow/comercial-filters-model';
 import type { Solicitation, SolicitationWorkflow, WorkflowStageItem, WorkflowStageKind } from '@/services/solicitation';
 import { workflowCanStart } from './workflow';
 

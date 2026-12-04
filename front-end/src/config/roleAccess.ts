@@ -140,7 +140,7 @@ export function canRoleAccessPath(
     normalized === ROUTES.RASTREIO ||
     normalized.startsWith(`${ROUTES.RASTREIO}/`)
   ) {
-    return canAccessOfTracking(role, department);
+    return canAccessOfTracking(role);
   }
 
   if (
@@ -188,7 +188,7 @@ export function getSidebarNavItemsForRole(
     }
     if (
       item.path === ROUTES.RASTREIO &&
-      !canAccessOfTracking(role, department)
+      !canAccessOfTracking(role)
     ) {
       return false;
     }

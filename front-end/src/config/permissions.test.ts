@@ -109,21 +109,13 @@ describe('assignableDepartments', () => {
 });
 
 describe('canAccessOfTracking', () => {
-  it('allows every admin department and super admin', () => {
-    expect(canAccessOfTracking('ADMIN', 'ENG_MECANICA')).toBe(true);
-    expect(canAccessOfTracking('ADMIN', 'DESENVOLVIMENTO_PROCESSOS')).toBe(
-      true,
-    );
-    expect(canAccessOfTracking('ADMIN', 'FERRAMENTARIA')).toBe(true);
-    expect(canAccessOfTracking('ADMIN', 'AMOSTRA')).toBe(true);
+  it('allows admins (any department) and super admin', () => {
+    expect(canAccessOfTracking('ADMIN')).toBe(true);
     expect(canAccessOfTracking('SUPER_ADMIN')).toBe(true);
   });
 
-  it('blocks user and comercial', () => {
-    expect(canAccessOfTracking('USER', 'ENG_MECANICA')).toBe(false);
-    expect(canAccessOfTracking('USER', 'COMERCIAL')).toBe(
-      false,
-    );
+  it('blocks regular users', () => {
+    expect(canAccessOfTracking('USER')).toBe(false);
   });
 });
 

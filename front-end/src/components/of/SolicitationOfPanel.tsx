@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Factory, Loader2, X } from 'lucide-react';
@@ -77,11 +77,15 @@ export function SolicitationOfPanel({
   onOpenChange,
 }: SolicitationOfPanelProps) {
   const queryClient = useQueryClient();
-  const [draftOf, setDraftOf] = useState(item.ofNumber ?? '');
+  const savedOf = item.ofNumber ?? '';
+  const [draftOf, setDraftOf] = useState(savedOf);
+  const [syncedOf, setSyncedOf] = useState(savedOf);
 
-  useEffect(() => {
-    setDraftOf(item.ofNumber ?? '');
-  }, [item.ofNumber]);
+  // Ressincroniza o rascunho quando a OF salva muda.
+  if (savedOf !== syncedOf) {
+    setSyncedOf(savedOf);
+    setDraftOf(savedOf);
+  }
 
   const ofNumber = item.ofNumber?.trim() ?? '';
 

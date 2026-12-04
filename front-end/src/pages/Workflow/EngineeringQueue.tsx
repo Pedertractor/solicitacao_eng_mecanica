@@ -22,14 +22,14 @@ import {
   WORKFLOW_STAGE_STATUS_LABELS,
   type Solicitation,
 } from '@/services/solicitation';
+import { ComercialFilters } from './comercial-filters';
 import {
-  ComercialFilters,
   deadlineInfo,
   EMPTY_COMERCIAL_FILTERS,
   filterComercialItems,
   type ComercialFilterState,
   type DeadlineTone,
-} from './comercial-filters';
+} from './comercial-filters-model';
 
 function engineeringStage(solicitation: Solicitation) {
   return solicitation.workflow?.stages.find(
