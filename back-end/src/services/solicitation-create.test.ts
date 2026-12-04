@@ -4,7 +4,7 @@ import type { SolicitationWithWorkflow } from '../repositories/prisma/solicitati
 import { SolicitationPrismaRepository } from '../repositories/prisma/solicitation-repository.js';
 import { WorkflowStagePrismaRepository } from '../repositories/prisma/workflow-stage-repository.js';
 import { SolicitationService } from './solicitation-service.js';
-import { UserService } from './user-service.js';
+import { TeamService } from './team-service.js';
 import Fastify from 'fastify';
 import { solicitationRoutes } from '../https/routes/solicitation-route.js';
 import { apiErrorHandler } from '../https/errors/error-handler.js';
@@ -33,7 +33,7 @@ describe('Comercial solicitation creation', () => {
     vi.spyOn(service, 'getSectorByCostCenter').mockResolvedValue({
       id: '1', name: 'Test', costCenter: '1000', normalizedName: 'TEST', status: true,
     });
-    vi.spyOn(UserService.prototype, 'listAreaAdminsWithNotificationEmail').mockResolvedValue([]);
+    vi.spyOn(TeamService.prototype, 'getNewSolicitationRecipients').mockResolvedValue([]);
     vi.spyOn(SolicitationPrismaRepository.prototype, 'create').mockImplementation(async (data) => {
       stored = {
         id: 'test', trackingCode: 'TEST', status: 'PENDING', statusUpdatedAt: null,
@@ -81,7 +81,7 @@ describe('Comercial solicitation creation', () => {
       stages: [{ stage: 'FERRAMENTARIA', status: 'READY', order: 0, plannedDurationPercentage: null }] });
     expect(result.workflow!.stages).toHaveLength(1);
     expect(result.workflow!.stages[0]!.plannedEndAt).toBeTruthy();
-    expect(UserService.prototype.listAreaAdminsWithNotificationEmail).toHaveBeenCalledWith('FERRAMENTARIA');
+    expect(TeamService.prototype.getNewSolicitationRecipients).toHaveBeenCalledWith('FERRAMENTARIA');
   });
 
   it('validates the fixed fields and execution unit for the new destination before external lookups', async () => {
@@ -141,7 +141,7 @@ describe('Comercial solicitation creation', () => {
         weldingPriority: 'URGENTE' });
       expect(result).toMatchObject({ department: 'DEP_TECNICO_SOLDA', workflow: null });
       expect(WorkflowStagePrismaRepository.prototype.createStages).not.toHaveBeenCalled();
-      expect(UserService.prototype.listAreaAdminsWithNotificationEmail).toHaveBeenCalledWith('DEP_TECNICO_SOLDA');
+      expect(TeamService.prototype.getNewSolicitationRecipients).toHaveBeenCalledWith('DEP_TECNICO_SOLDA');
     });
 
     it('rejects other requesters, types, processes and execution units before external lookups', async () => {

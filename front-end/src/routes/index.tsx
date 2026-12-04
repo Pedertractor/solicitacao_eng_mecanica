@@ -8,6 +8,7 @@ import { RegisterPage } from '@/pages/RegisterPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { UserListPage } from '@/pages/Usuarios/UserListPage';
 import { UserSignupRequestsPage } from '@/pages/Usuarios/UserSignupRequestsPage';
+import { TeamsPage } from '@/pages/Usuarios/TeamsPage';
 import { UsersLayout } from '@/pages/Usuarios/UsersLayout';
 import { NewUserPage } from '@/pages/Usuarios/NewUserPage';
 import { PublicSolicitationPage } from '@/pages/Solicitacao/PublicSolicitationPage';
@@ -88,6 +89,7 @@ const appRoutes: RouteObject[] = [
                     path: 'solicitacoes',
                     element: <UserSignupRequestsPage />,
                   },
+                  { path: 'equipes', element: <TeamsPage /> },
                 ],
               },
               { path: ROUTES.USUARIOS_NOVO, element: <NewUserPage /> },

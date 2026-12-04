@@ -149,7 +149,8 @@ model User {
 
   mustChangePassword Boolean @default(true)
 
-  notificationEmail String?
+  notificationEmail     String?
+  notifyNewSolicitation Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -177,6 +178,14 @@ model UserKairoCredential {
   updatedAt        DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Configuração por time (departamento). Sem linha = envio de novo chamado ligado.
+model DepartmentSetting {
+  department            UserDepartment @id
+  notifyNewSolicitation Boolean        @default(true)
+  updatedAt             DateTime       @updatedAt
+  updatedByUserId       String?
 }
 
 model AppSetting {

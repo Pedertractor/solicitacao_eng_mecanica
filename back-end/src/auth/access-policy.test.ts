@@ -17,6 +17,7 @@ import {
   canManageSampleStage,
   canManageToolingStage,
   visibleWorkflowStages,
+  manageableDepartments,
 } from './access-policy.js';
 
 describe('direct Commercial tooling access', () => {
@@ -290,5 +291,20 @@ describe('Commercial indicators access', () => {
   it.each(['USER', 'ADMIN', 'SUPER_ADMIN'] as const)('limits Commercial indicators for %s', (role) => {
     expect(canAccessProcessCharts({ role, department: 'COMERCIAL' })).toBe(role === 'ADMIN');
     expect(canAccessProcessCharts({ role, department: 'PCP' })).toBe(false);
+  });
+});
+
+describe('manageableDepartments', () => {
+  it.each([
+    ['SUPER_ADMIN', null, Object.values($Enums.UserDepartment)],
+    ['ADMIN', 'ENG_MECANICA', ['ENG_MECANICA']],
+    ['ADMIN', 'DEP_TECNICO_SOLDA', ['DEP_TECNICO_SOLDA']],
+    ['ADMIN', 'DESENVOLVIMENTO_PROCESSOS',
+      ['DESENVOLVIMENTO_PROCESSOS', 'FERRAMENTARIA', 'QUALIDADE', 'AMOSTRA', 'COMERCIAL', 'PCP']],
+    ['ADMIN', 'FERRAMENTARIA', []],
+    ['ADMIN', 'COMERCIAL', []],
+    ['USER', 'ENG_MECANICA', []],
+  ] as const)('%s em %s gerencia os times certos', (role, department, expected) => {
+    expect(manageableDepartments({ role, department }).sort()).toEqual([...expected].sort());
   });
 });

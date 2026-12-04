@@ -69,6 +69,10 @@ const userSchema = {
       type: ['string', 'null'],
       description: 'E-mail para notificações de novas solicitações',
     },
+    notifyNewSolicitation: {
+      type: 'boolean',
+      description: 'Recebe e-mail quando um novo chamado é criado para o time',
+    },
     active: {
       type: 'boolean',
       description: 'Usuário ativo no sistema',

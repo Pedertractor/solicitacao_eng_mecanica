@@ -62,6 +62,20 @@ function selfManagedDepartmentOf(
   return SELF_MANAGED_DEPARTMENTS.includes(actor.department) ? actor.department : null;
 }
 
+const ALL_DEPARTMENTS = Object.values($Enums.UserDepartment) as $Enums.UserDepartment[];
+
+/** Times (departamentos) cujos membros o ator pode gerenciar. */
+export function manageableDepartments(
+  actor: Pick<AccessActor, 'role' | 'department'>,
+): $Enums.UserDepartment[] {
+  if (isSuperAdmin(actor.role)) return [...ALL_DEPARTMENTS];
+  if (isAdminOf(actor, $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS)) {
+    return [...PROCESSOS_ORG_DEPARTMENTS];
+  }
+  const ownDepartment = selfManagedDepartmentOf(actor);
+  return ownDepartment ? [ownDepartment] : [];
+}
+
 /** Platform admins who manage users / approvals for an area. */
 export function isPlatformAdmin(
   actor: Pick<AccessActor, 'role' | 'department'>,

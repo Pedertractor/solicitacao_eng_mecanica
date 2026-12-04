@@ -27,7 +27,7 @@ import {
 } from '../lib/solicitation-mail.js';
 import { SolicitationPrismaRepository } from '../repositories/prisma/solicitation-repository.js';
 import { KairoCredentialService } from './kairo-credential-service.js';
-import { UserService } from './user-service.js';
+import { TeamService } from './team-service.js';
 import {
   buildKairoProcessCharts,
   calendarDateInSaoPaulo,
@@ -609,11 +609,11 @@ export class SolicitationService {
     });
 
     const mapped = mapSolicitation(created);
-    await this.notifyAreaAdminsOfNewSolicitation(mapped);
+    await this.notifyTeamOfNewSolicitation(mapped);
     return mapped;
   }
 
-  private async notifyAreaAdminsOfNewSolicitation(solicitation: {
+  private async notifyTeamOfNewSolicitation(solicitation: {
     id: string;
     trackingCode: string;
     title: string;
@@ -621,17 +621,9 @@ export class SolicitationService {
     department: $Enums.UserDepartment;
   }) {
     try {
-      const userService = new UserService();
-      const admins =
-        await userService.listAreaAdminsWithNotificationEmail(
-          solicitation.department,
-        );
-      const recipients = admins
-        .map((admin) => ({
-          name: admin.name,
-          email: admin.notificationEmail?.trim() ?? '',
-        }))
-        .filter((item) => item.email.length > 0);
+      const recipients = await new TeamService().getNewSolicitationRecipients(
+        solicitation.department,
+      );
 
       if (recipients.length === 0) {
         return;
@@ -646,7 +638,7 @@ export class SolicitationService {
       });
     } catch (error) {
       console.error(
-        `[mail] Falha ao notificar admins da área [${solicitation.trackingCode}]:`,
+        `[mail] Falha ao notificar a equipe [${solicitation.trackingCode}]:`,
         error,
       );
     }

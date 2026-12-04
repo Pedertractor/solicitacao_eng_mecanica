@@ -39,8 +39,29 @@ export interface AuthUser {
   mustChangePassword?: boolean;
   /** E-mail para avisos de novas solicitações da área (opcional) */
   notificationEmail?: string | null;
+  /** Recebe e-mail de novo chamado do time (configurado pelo admin da equipe) */
+  notifyNewSolicitation?: boolean;
   active?: boolean;
   createdAt?: string;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  cardNumber: string;
+  unit: Unit;
+  role: UserRole;
+  department: UserDepartment | null;
+  active: boolean;
+  notificationEmail: string | null;
+  notifyNewSolicitation: boolean;
+}
+
+export interface Team {
+  department: UserDepartment;
+  /** Interruptor geral do time para o e-mail de novo chamado */
+  notifyNewSolicitation: boolean;
+  members: TeamMember[];
 }
 
 export interface ListUser {

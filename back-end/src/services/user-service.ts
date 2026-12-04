@@ -5,9 +5,9 @@ import {
   canAssignRole,
   canManageUser,
   departmentForAssignedRole,
-  isAdminOf,
   isPlatformAdmin,
   isSuperAdmin,
+  manageableDepartments,
 } from '../auth/access-policy.js';
 import {
   BOOTSTRAP_SUPER_ADMIN_DEPARTMENT,
@@ -49,6 +49,7 @@ function mapUserResponse(user: UserWithoutPassword) {
     approvalStatus: user.approvalStatus,
     mustChangePassword: user.mustChangePassword,
     notificationEmail: user.notificationEmail,
+    notifyNewSolicitation: user.notifyNewSolicitation,
     active: user.active,
     createdAt: user.createdAt.toISOString(),
   };
@@ -197,41 +198,16 @@ export class UserService {
     }
 
     const userRepository = new UserPrismaRepository(prisma);
-    let where:
-      | {
-          department?:
-            | $Enums.UserDepartment
-            | { in: $Enums.UserDepartment[] };
-          role?: { not: $Enums.UserRole };
-        }
-      | undefined;
-
-    if (isSuperAdmin(actor.role)) {
-      where = undefined;
-    } else if (
-      isAdminOf(actor, $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS)
-    ) {
-      where = {
-        department: {
-          in: [
-            $Enums.UserDepartment.DESENVOLVIMENTO_PROCESSOS,
-            $Enums.UserDepartment.FERRAMENTARIA,
-            $Enums.UserDepartment.QUALIDADE,
-            $Enums.UserDepartment.AMOSTRA,
-            $Enums.UserDepartment.COMERCIAL,
-            $Enums.UserDepartment.PCP,
-          ],
-        },
-        role: { not: $Enums.UserRole.SUPER_ADMIN },
-      };
-    } else if (actor.department) {
-      where = {
-        department: actor.department,
-        role: { not: $Enums.UserRole.SUPER_ADMIN },
-      };
-    } else {
+    const departments = manageableDepartments(actor);
+    if (!isSuperAdmin(actor.role) && departments.length === 0) {
       return [];
     }
+    const where = isSuperAdmin(actor.role)
+      ? undefined
+      : {
+          department: { in: departments },
+          role: { not: $Enums.UserRole.SUPER_ADMIN },
+        };
 
     const users = await userRepository.findAll(where);
     const synced = await Promise.all(
@@ -295,13 +271,6 @@ export class UserService {
       notificationEmail,
     );
     return mapUserResponse(updated);
-  }
-
-  async listAreaAdminsWithNotificationEmail(
-    department: $Enums.UserDepartment,
-  ) {
-    const userRepository = new UserPrismaRepository(prisma);
-    return userRepository.findAreaAdminsWithNotificationEmail(department);
   }
 
   async getManagedById(actor: AccessActor, userId: string) {
