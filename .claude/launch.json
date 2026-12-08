@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "back-end",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "back-end", "run", "dev"],
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/d", "/c", "npm --prefix back-end run dev < NUL"],
       "port": 3142
     },
     {
