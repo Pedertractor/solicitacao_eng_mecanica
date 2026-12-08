@@ -13,6 +13,9 @@ vi.mock('../lib/prisma.js', () => ({ prisma: {
   $transaction: async (callback: (tx: object) => Promise<unknown>) => callback({}),
 } }));
 
+// Data relativa para o teste não expirar: a entrega precisa ser posterior a hoje.
+const futureDeliveryDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+
 describe('Comercial solicitation creation', () => {
   const service = new SolicitationService();
   const base = {
@@ -47,7 +50,7 @@ describe('Comercial solicitation creation', () => {
   });
 
   it.each(['PEDERTRACTOR', 'TRACTOR'] as const)('stores and returns the independent %s execution unit', async (executionUnit) => {
-    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: '2026-12-01', executionUnit, directTooling: true, requiresTooling: false });
+    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: futureDeliveryDate, executionUnit, directTooling: true, requiresTooling: false });
     expect(service.validateRequester).toHaveBeenCalledWith('123', 'PEDERTRACTOR');
     expect(stored).toMatchObject({ unit: 'PEDERTRACTOR', executionUnit, directTooling: true, requiresTooling: true });
     expect(result).toMatchObject({ unit: 'PEDERTRACTOR', executionUnit, directTooling: true, requiresTooling: true });
@@ -206,7 +209,7 @@ describe('Comercial solicitation creation', () => {
   });
 
   it('keeps the standard Comercial workflow when direct routing is omitted', async () => {
-    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: '2026-12-01', executionUnit: 'TRACTOR' });
+    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: futureDeliveryDate, executionUnit: 'TRACTOR' });
     expect(result.directTooling).toBe(false);
     expect(result.workflow!.stages.map((stage) => stage.stage)).toEqual(['ENGENHARIA', 'PCP_AMOSTRA', 'QUALIDADE', 'AMOSTRA']);
   });
