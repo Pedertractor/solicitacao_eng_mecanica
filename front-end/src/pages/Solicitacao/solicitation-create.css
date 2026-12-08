@@ -26,7 +26,7 @@
 .solicitation-routing-fields legend { display: flex; align-items: center; gap: 8px; color: #254a60; font-size: 13px; font-weight: 600; }
 .solicitation-field-number { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #eef5f9; color: #6b8da1; font-size: 9px; }
 .solicitation-field-hint { margin: 6px 0 14px; color: #82929e; font-size: 11px; }
-.solicitation-destinations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.solicitation-destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .solicitation-destination { display: flex; min-width: 0; flex-direction: column; gap: 9px; padding: 17px; border: 1px solid #dbe5ec; border-radius: 12px; background: white; text-align: left; transition: background .18s, border-color .18s, box-shadow .18s; }
 .solicitation-destination:hover { border-color: #9ac8df; background: #f8fcfe; }
 .solicitation-destination[aria-pressed='true'] { border-color: #1881b7; background: #f2f9fd; box-shadow: 0 0 0 1px #1881b7; }
@@ -82,6 +82,7 @@
 .solicitation-flow-node-quality { border-color: #d9dfef; }
 .solicitation-flow-node-quality .solicitation-flow-icon { border-color: #e9e5f2; background: #f5f3fa; color: #9480b5; }
 .solicitation-flow-node-tooling .solicitation-flow-icon { border-color: #fae7ce; background: #fff8ed; color: #c09b56; }
+.solicitation-flow-node-welding .solicitation-flow-icon { border-color: #f6d9cf; background: #fff4ef; color: #c0775a; }
 .solicitation-flow-node-sample { max-width: 245px; margin: auto; border-color: #bddace; background: #fafffc; }
 .solicitation-flow-node-sample .solicitation-flow-icon { border-color: #d9eae0; background: #edf7f1; color: #6a9b83; }
 .solicitation-flow-parallel-label { display: flex; align-items: center; justify-content: center; gap: 5px; margin: -1px 0 15px; color: #6a8ba2; font-size: 10px; letter-spacing: .02em; }

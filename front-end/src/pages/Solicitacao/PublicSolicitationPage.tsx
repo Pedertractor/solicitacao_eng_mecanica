@@ -22,15 +22,17 @@ import {
 import {
   shouldShowDeliveryDate,
   validateProcessInstructionFields,
+  validateWeldingQuoteFields,
   type ProcessInstructionFieldErrors,
 } from '@/config/process-instruction';
 import {
   solicitationApi,
   type Solicitation,
   type SolicitationClient,
+  type WeldingPriority,
 } from '@/services/solicitation';
 import { type Unit } from '@/types/auth';
-import { changeSolicitationDestination } from '@/config/solicitation-routing';
+import { changeSolicitationDestination, WELDING_QUOTE_TYPE } from '@/config/solicitation-routing';
 import {
   cardNumberForApi,
 } from '@/utils/card-number-input';
@@ -267,6 +269,17 @@ export function PublicSolicitationPage() {
           fileLink: processDraft.fileLink.trim(), comments: processDraft.comments.trim(),
         });
       }
+      if (department === 'DEP_TECNICO_SOLDA') {
+        return solicitationApi.create({
+          ...shared, department, processInstructionRequester: 'Comercial',
+          processInstructionType: WELDING_QUOTE_TYPE,
+          client: processDraft.client as SolicitationClient,
+          partNumbers: processDraft.allocatedPartNumbers.join(', '),
+          fileLink: processDraft.fileLink.trim(),
+          weldingPriority: processDraft.weldingPriority as WeldingPriority,
+          ...(processDraft.comments.trim() ? { comments: processDraft.comments.trim() } : {}),
+        });
+      }
       if (department === 'DESENVOLVIMENTO_PROCESSOS') {
         return solicitationApi.create({
           ...shared,
@@ -409,7 +422,14 @@ export function PublicSolicitationPage() {
     }
 
     const nextProcessErrors =
-      department === 'DESENVOLVIMENTO_PROCESSOS' || department === 'FERRAMENTARIA'
+      department === 'DEP_TECNICO_SOLDA'
+        ? validateWeldingQuoteFields({
+            weldingPriority: processDraft.weldingPriority,
+            client: processDraft.client,
+            partNumbers: processDraft.allocatedPartNumbers,
+            fileLink: processDraft.fileLink,
+          })
+        : department === 'DESENVOLVIMENTO_PROCESSOS' || department === 'FERRAMENTARIA'
         ? validateProcessInstructionFields({
             directCommercialTooling: department === 'FERRAMENTARIA',
             executionUnit: processDraft.executionUnit,
@@ -466,6 +486,7 @@ export function PublicSolicitationPage() {
               {submittedSolicitation.department === 'DESENVOLVIMENTO_PROCESSOS'
                 ? 'desenvolvimento de processos'
                 : submittedSolicitation.department === 'FERRAMENTARIA' ? 'ferramentaria'
+                : submittedSolicitation.department === 'DEP_TECNICO_SOLDA' ? 'departamento técnico de solda'
                 : 'engenharia mecânica'}
               . Guarde o protocolo para acompanhar o andamento.
             </CardDescription>
@@ -785,9 +806,10 @@ export function PublicSolicitationPage() {
             <Separator className='bg-border/60' />
             <h3 className='solicitation-details-section-title'>Detalhes da solicitação</h3>
 
-            {department === 'DESENVOLVIMENTO_PROCESSOS' || department === 'FERRAMENTARIA' ? (
+            {department === 'DESENVOLVIMENTO_PROCESSOS' || department === 'FERRAMENTARIA' || department === 'DEP_TECNICO_SOLDA' ? (
               <ProcessInstructionFormSection
                 directCommercialTooling={department === 'FERRAMENTARIA'}
+                weldingQuote={department === 'DEP_TECNICO_SOLDA'}
                 showRouting={false}
                 value={processDraft}
                 errors={processErrors}

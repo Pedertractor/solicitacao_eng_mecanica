@@ -82,6 +82,18 @@ export async function createSolicitation(
     }),
     z.object({
       ...shared,
+      department: z.literal($Enums.UserDepartment.DEP_TECNICO_SOLDA),
+      processInstructionRequester: z.literal('Comercial'),
+      processInstructionType: z.literal('Cotação'),
+      processInstructionProcess: z.null().optional(),
+      client: z.enum($Enums.SolicitationClient),
+      partNumbers: z.string().trim().min(1, 'Informe ao menos um part number'),
+      fileLink: z.string().trim().min(1, 'Link de arquivos é obrigatório'),
+      comments: z.string().optional(),
+      weldingPriority: z.enum($Enums.WeldingPriority, 'Prioridade é obrigatória'),
+    }),
+    z.object({
+      ...shared,
       department: z.literal($Enums.UserDepartment.ENG_MECANICA),
       processInstructionRequester: z.string().optional(),
       title: z.string().min(1, 'Título é obrigatório'),
@@ -504,6 +516,27 @@ export async function updateSolicitationOf(
   const solicitation = await service.updateOfNumber(
     id,
     ofNumber,
+    request.user.sub,
+  );
+  return reply.status(200).send({ solicitation });
+}
+
+export async function updateSolicitationWeldingPriority(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const paramsSchema = z.object({
+    id: z.string().uuid('ID inválido'),
+  });
+  const bodySchema = z.object({
+    weldingPriority: z.enum($Enums.WeldingPriority, 'Prioridade inválida'),
+  });
+  const { id } = paramsSchema.parse(request.params);
+  const { weldingPriority } = bodySchema.parse(request.body);
+  const service = new SolicitationService();
+  const solicitation = await service.updateWeldingPriority(
+    id,
+    weldingPriority,
     request.user.sub,
   );
   return reply.status(200).send({ solicitation });

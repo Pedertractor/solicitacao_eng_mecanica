@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { UserRound } from 'lucide-react';
@@ -22,12 +22,17 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ProfilePage() {
   const { user, updateUser } = useAuth();
-  const [email, setEmail] = useState(user?.notificationEmail ?? '');
+  const savedEmail = user?.notificationEmail ?? '';
+  const [email, setEmail] = useState(savedEmail);
+  const [syncedEmail, setSyncedEmail] = useState(savedEmail);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setEmail(user?.notificationEmail ?? '');
-  }, [user?.notificationEmail]);
+  // Ressincroniza o campo quando o e-mail salvo muda (ex.: alterado pelo admin
+  // da equipe), ajustando o estado durante o render em vez de num effect.
+  if (savedEmail !== syncedEmail) {
+    setSyncedEmail(savedEmail);
+    setEmail(savedEmail);
+  }
 
   const saveMutation = useMutation({
     mutationFn: (nextEmail: string | null) =>
@@ -39,7 +44,6 @@ export function ProfilePage() {
     },
   });
 
-  const savedEmail = user?.notificationEmail ?? '';
   const trimmed = email.trim().toLowerCase();
   const isDirty = trimmed !== savedEmail.toLowerCase();
 
@@ -66,9 +70,9 @@ export function ProfilePage() {
         <CardHeader>
           <CardTitle>E-mail de notificação</CardTitle>
           <CardDescription>
-            Se você for administrador da área, informe um e-mail para receber
-            avisos quando uma nova solicitação for criada. Deixe em branco para
-            não receber.
+            E-mail usado para avisos quando um novo chamado for criado para o
+            seu time. Quem recebe é definido pelo administrador da equipe.
+            Deixe em branco para não receber.
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
@@ -89,6 +93,15 @@ export function ProfilePage() {
             />
             {error ? <p className='text-sm text-destructive'>{error}</p> : null}
           </div>
+
+          {user?.department ? (
+            <p className='rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground'>
+              {user.notifyNewSolicitation && savedEmail
+                ? 'Você recebe e-mails de novos chamados do seu time.'
+                : 'Você não recebe e-mails de novos chamados do seu time.'}{' '}
+              Essa opção é configurada pelo administrador da equipe.
+            </p>
+          ) : null}
 
           <div className='flex justify-end'>
             <Button

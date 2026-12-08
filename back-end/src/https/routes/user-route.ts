@@ -33,6 +33,7 @@ const departmentEnum = [
   'FERRAMENTARIA',
   'QUALIDADE',
   'AMOSTRA',
+  'DEP_TECNICO_SOLDA',
 ] as const;
 const approvalStatusEnum = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 
@@ -67,6 +68,10 @@ const userSchema = {
     notificationEmail: {
       type: ['string', 'null'],
       description: 'E-mail para notificações de novas solicitações',
+    },
+    notifyNewSolicitation: {
+      type: 'boolean',
+      description: 'Recebe e-mail quando um novo chamado é criado para o time',
     },
     active: {
       type: 'boolean',

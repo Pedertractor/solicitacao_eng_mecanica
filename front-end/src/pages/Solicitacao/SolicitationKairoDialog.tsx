@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -156,8 +156,9 @@ function KairoSendView({
       Boolean(teamId),
   });
 
-  useEffect(() => {
-    if (clientPrefillDone || !clientsQuery.data) return;
+  // Pré-preenchimentos feitos durante o render (uma vez por carga), guardados
+  // pelas flags clientPrefillDone / tagPrefillTeamId.
+  if (!clientPrefillDone && clientsQuery.data) {
     const preferred = findMatchingKairoOptionId(
       clientsQuery.data,
       solicitation.client
@@ -168,17 +169,14 @@ function KairoSendView({
       setClientId(preferred);
     }
     setClientPrefillDone(true);
-  }, [clientsQuery.data, clientPrefillDone, solicitation.client]);
+  }
 
-  useEffect(() => {
-    if (
-      !teamId ||
-      !tagsQuery.data ||
-      tagsQuery.isLoading ||
-      tagPrefillTeamId === teamId
-    ) {
-      return;
-    }
+  if (
+    teamId &&
+    tagsQuery.data &&
+    !tagsQuery.isLoading &&
+    tagPrefillTeamId !== teamId
+  ) {
     const preferredName =
       solicitation.processInstructionType?.trim() ||
       (solicitation.activityType
@@ -192,14 +190,7 @@ function KairoSendView({
       setTagId(preferred);
     }
     setTagPrefillTeamId(teamId);
-  }, [
-    teamId,
-    tagsQuery.data,
-    tagsQuery.isLoading,
-    tagPrefillTeamId,
-    solicitation.processInstructionType,
-    solicitation.activityType,
-  ]);
+  }
 
   const parsedEstimatedHours = estimatedHours.trim()
     ? Number.parseFloat(estimatedHours)

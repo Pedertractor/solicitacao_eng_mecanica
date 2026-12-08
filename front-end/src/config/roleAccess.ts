@@ -31,6 +31,11 @@ const ADMIN_ENG_NAV: readonly string[] = [
   ROUTES.USUARIOS,
 ] as const;
 
+const ADMIN_SOLDA_NAV: readonly string[] = [
+  ROUTES.SOLICITACOES,
+  ROUTES.USUARIOS,
+] as const;
+
 const ADMIN_WORKFLOW_NAV: readonly string[] = [
   ROUTES.WORKFLOW,
   ROUTES.SOLICITACOES,
@@ -66,6 +71,7 @@ export function getNavPaths(
   if (role === 'USER') return SOLICITATION_NAV;
   if (role === 'ADMIN') {
     if (department === 'ENG_MECANICA') return ADMIN_ENG_NAV;
+    if (department === 'DEP_TECNICO_SOLDA') return ADMIN_SOLDA_NAV;
     if (department === 'DESENVOLVIMENTO_PROCESSOS') return ADMIN_PROCESSOS_NAV;
     if (department === 'FERRAMENTARIA' || department === 'AMOSTRA' || department === 'QUALIDADE') {
       return ADMIN_WORKFLOW_NAV;
@@ -134,7 +140,7 @@ export function canRoleAccessPath(
     normalized === ROUTES.RASTREIO ||
     normalized.startsWith(`${ROUTES.RASTREIO}/`)
   ) {
-    return canAccessOfTracking(role, department);
+    return canAccessOfTracking(role);
   }
 
   if (
@@ -182,7 +188,7 @@ export function getSidebarNavItemsForRole(
     }
     if (
       item.path === ROUTES.RASTREIO &&
-      !canAccessOfTracking(role, department)
+      !canAccessOfTracking(role)
     ) {
       return false;
     }

@@ -16,8 +16,14 @@ function isAdminOf(actor: Actor, department: UserDepartment): boolean {
 function isSolicitationAreaAdmin(actor: Actor): boolean {
   return (
     isAdminOf(actor, 'ENG_MECANICA') ||
-    isAdminOf(actor, 'DESENVOLVIMENTO_PROCESSOS')
+    isAdminOf(actor, 'DESENVOLVIMENTO_PROCESSOS') ||
+    isAdminOf(actor, 'DEP_TECNICO_SOLDA')
   );
+}
+
+/** Áreas cujo admin gerencia apenas usuários do próprio departamento. */
+function isSelfManagedDepartment(department?: UserDepartment | null): department is 'ENG_MECANICA' | 'DEP_TECNICO_SOLDA' {
+  return department === 'ENG_MECANICA' || department === 'DEP_TECNICO_SOLDA';
 }
 
 export function canAccessUsersArea(
@@ -43,7 +49,7 @@ export function assignableRoles(
   if (actorRole === 'SUPER_ADMIN') {
     return ['USER', 'ADMIN', 'SUPER_ADMIN'];
   }
-  if (actorRole === 'ADMIN' && actorDepartment === 'ENG_MECANICA') {
+  if (actorRole === 'ADMIN' && isSelfManagedDepartment(actorDepartment)) {
     return ['USER', 'ADMIN'];
   }
   if (
@@ -72,10 +78,11 @@ export function assignableDepartments(
       'AMOSTRA',
       'COMERCIAL',
       'PCP',
+      'DEP_TECNICO_SOLDA',
     ];
   }
-  if (actorRole === 'ADMIN' && actorDepartment === 'ENG_MECANICA') {
-    return ['ENG_MECANICA'];
+  if (actorRole === 'ADMIN' && isSelfManagedDepartment(actorDepartment)) {
+    return [actorDepartment];
   }
   if (
     actorRole === 'ADMIN' &&
@@ -194,10 +201,8 @@ export function isProcessEngineeringLead(
   return role === 'ADMIN' && department === 'DESENVOLVIMENTO_PROCESSOS';
 }
 
-export function canAccessOfTracking(
-  role: UserRole,
-  _department?: UserDepartment | null,
-): boolean {
+/** Rastreio de OF: qualquer admin de área ou super admin (independe do departamento). */
+export function canAccessOfTracking(role: UserRole): boolean {
   return role === 'SUPER_ADMIN' || role === 'ADMIN';
 }
 

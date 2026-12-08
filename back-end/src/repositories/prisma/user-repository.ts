@@ -18,6 +18,7 @@ const userSafeSelect = {
   active: true,
   mustChangePassword: true,
   notificationEmail: true,
+  notifyNewSolicitation: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -153,20 +154,50 @@ export class UserPrismaRepository {
   ): Promise<UserWithoutPassword> {
     return await this.prisma.user.update({
       where: { id: userId },
-      data: { notificationEmail },
+      // Sem e-mail não há como receber o aviso de novo chamado.
+      data: notificationEmail
+        ? { notificationEmail }
+        : { notificationEmail: null, notifyNewSolicitation: false },
       select: userSafeSelect,
     });
   }
 
-  async findAreaAdminsWithNotificationEmail(
+  async updateTeamMember(
+    userId: string,
+    data: { notificationEmail?: string | null; notifyNewSolicitation?: boolean },
+  ): Promise<UserWithoutPassword> {
+    return await this.prisma.user.update({
+      where: { id: userId },
+      data,
+      select: userSafeSelect,
+    });
+  }
+
+  /** Membros aprovados dos times informados (sem SUPER_ADMIN), por nome. */
+  async findTeamMembers(
+    departments: $Enums.UserDepartment[],
+  ): Promise<UserWithoutPassword[]> {
+    return await this.prisma.user.findMany({
+      where: {
+        department: { in: departments },
+        approvalStatus: $Enums.UserApprovalStatus.APPROVED,
+        role: { not: $Enums.UserRole.SUPER_ADMIN },
+      },
+      orderBy: { name: 'asc' },
+      select: userSafeSelect,
+    });
+  }
+
+  /** Membros ativos do time que optaram por receber o e-mail de novo chamado. */
+  async findNewSolicitationRecipients(
     department: $Enums.UserDepartment,
   ): Promise<UserWithoutPassword[]> {
     return await this.prisma.user.findMany({
       where: {
-        role: $Enums.UserRole.ADMIN,
         department,
         active: true,
         approvalStatus: $Enums.UserApprovalStatus.APPROVED,
+        notifyNewSolicitation: true,
         notificationEmail: { not: null },
       },
       orderBy: { name: 'asc' },

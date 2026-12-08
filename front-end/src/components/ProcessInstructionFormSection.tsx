@@ -24,7 +24,10 @@ import { cn } from '@/lib/utils';
 import {
   SOLICITATION_CLIENT_LABELS,
   SOLICITATION_CLIENT_OPTIONS,
+  WELDING_PRIORITY_LABELS,
+  WELDING_PRIORITY_OPTIONS,
   type SolicitationClient,
+  type WeldingPriority,
 } from '@/services/solicitation';
 
 export function ProcessInstructionFormSection({
@@ -34,6 +37,7 @@ export function ProcessInstructionFormSection({
   onClearError,
   showRouting = true,
   directCommercialTooling = false,
+  weldingQuote = false,
 }: {
   value: ProcessInstructionDraft;
   onChange: (next: ProcessInstructionDraft) => void;
@@ -41,6 +45,8 @@ export function ProcessInstructionFormSection({
   onClearError: (field: keyof ProcessInstructionFieldErrors) => void;
   showRouting?: boolean;
   directCommercialTooling?: boolean;
+  /** Cotação para o Dep. Tec. Solda: sem unidade de execução, processo ou tipo; PN e link obrigatórios. */
+  weldingQuote?: boolean;
 }) {
   const processes = listProcesses(value.requester);
   const types = listTypes(value.requester, value.process);
@@ -79,7 +85,7 @@ export function ProcessInstructionFormSection({
         }}
       />}
 
-      {value.requester === 'Comercial' ? (
+      {value.requester === 'Comercial' && !weldingQuote ? (
         <>
           <OptionSelect
             id='executionUnit'
@@ -98,7 +104,27 @@ export function ProcessInstructionFormSection({
         </>
       ) : null}
 
-      {directCommercialTooling ? <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
+      {weldingQuote ? <>
+        <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
+          <p>Tipo: Cotação</p><p>Prazo: não definido</p>
+        </div>
+        <OptionSelect
+          id='weldingPriority'
+          label='Prioridade'
+          required
+          placeholder='Selecione a prioridade...'
+          value={value.weldingPriority}
+          options={WELDING_PRIORITY_OPTIONS.map((priority) => ({
+            value: priority,
+            label: WELDING_PRIORITY_LABELS[priority],
+          }))}
+          error={errors.weldingPriority}
+          onChange={(weldingPriority) => {
+            onClearError('weldingPriority');
+            onChange({ ...value, weldingPriority: weldingPriority as WeldingPriority });
+          }}
+        />
+      </> : directCommercialTooling ? <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
         <p>Tipo: Simulação Comercial</p><p>Prazo: 10 dias úteis</p>
       </div> : <><OptionSelect
         id='processName'
@@ -198,13 +224,19 @@ export function ProcessInstructionFormSection({
 
       <PartNumberAllocator
         value={value.allocatedPartNumbers}
-        onChange={(allocatedPartNumbers) =>
-          onChange({ ...value, allocatedPartNumbers })
-        }
+        required={weldingQuote}
+        error={errors.partNumbers}
+        onChange={(allocatedPartNumbers) => {
+          onClearError('partNumbers');
+          onChange({ ...value, allocatedPartNumbers });
+        }}
       />
 
       <div className='grid gap-2'>
-        <Label htmlFor='fileLink'>Link de arquivos</Label>
+        <Label htmlFor='fileLink'>
+          Link de arquivos
+          {weldingQuote ? <span className='text-destructive'> *</span> : null}
+        </Label>
         <Input
           id='fileLink'
           type='url'

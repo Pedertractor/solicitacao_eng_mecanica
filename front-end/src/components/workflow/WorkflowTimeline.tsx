@@ -332,12 +332,4 @@ export function WorkflowTimeline({
   );
 }
 
-export function workflowHasActiveStage(
-  workflow: SolicitationWorkflow | null | undefined,
-): boolean {
-  return Boolean(
-    workflow?.stages.some((stage) => stage.status === 'IN_PROGRESS'),
-  );
-}
-
 export type { WorkflowStageStatus };

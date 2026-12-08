@@ -36,9 +36,12 @@ import {
   SOLICITATION_CLIENT_LABELS,
   SOLICITATION_DELETION_SOURCE_LABELS,
   SOLICITATION_STATUS_LABELS,
+  WELDING_PRIORITY_LABELS,
+  WELDING_PRIORITY_OPTIONS,
   solicitationApi,
   type Solicitation,
   type SolicitationStatus,
+  type WeldingPriority,
 } from '@/services/solicitation';
 import { ROUTES, solicitationTrackPath } from '@/routes/constants';
 import { SolicitationStatusBadge } from '@/components/SolicitationStatusBadge';
@@ -218,6 +221,16 @@ export function SolicitationDetailPage() {
     },
   });
 
+  const weldingPriorityMutation = useMutation({
+    mutationFn: (weldingPriority: WeldingPriority) =>
+      solicitationApi.updateWeldingPriority(id, weldingPriority),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['solicitation', id], updated);
+      queryClient.invalidateQueries({ queryKey: ['solicitations'] });
+      toast.success('Prioridade atualizada.');
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => solicitationApi.delete(id),
     onSuccess: (updated) => {
@@ -379,16 +392,17 @@ export function SolicitationDetailPage() {
               {item.executionUnit && <Field label="Unidade de execução" value={item.executionUnit} />}
               <Field label="Setor" value={item.sectorName} />
               <Field label="Pilar / local" value={item.pillarOrLocation} />
-              {item.department === 'DESENVOLVIMENTO_PROCESSOS' || item.department === 'FERRAMENTARIA' ? (
+              {item.department === 'DESENVOLVIMENTO_PROCESSOS' || item.department === 'FERRAMENTARIA' || item.department === 'DEP_TECNICO_SOLDA' ? (
                 <div className="grid min-w-0 gap-4 md:col-span-2 md:grid-cols-2">
                   <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide md:col-span-2">
-                    {item.department === 'FERRAMENTARIA' ? 'Simulação Comercial — Ferramentaria' : 'Instrução de processo'}
+                    {item.department === 'FERRAMENTARIA' ? 'Simulação Comercial — Ferramentaria'
+                      : item.department === 'DEP_TECNICO_SOLDA' ? 'Cotação — Dep. Tec. Solda' : 'Instrução de processo'}
                   </div>
                   <Field
                     label="Área solicitante"
                     value={item.processInstructionRequester ?? '—'}
                   />
-                  {item.department !== 'FERRAMENTARIA' && <Field
+                  {item.department === 'DESENVOLVIMENTO_PROCESSOS' && <Field
                     label="Processo"
                     value={item.processInstructionProcess ?? '—'}
                   />}
@@ -396,6 +410,44 @@ export function SolicitationDetailPage() {
                     label="Tipo"
                     value={item.processInstructionType ?? '—'}
                   />
+                  {item.department === 'DEP_TECNICO_SOLDA' ? (
+                    canManage && item.status !== 'DELETED' ? (
+                      <div className="min-w-0">
+                        <label
+                          htmlFor="detailWeldingPriority"
+                          className="text-muted-foreground text-xs uppercase tracking-wide"
+                        >
+                          Prioridade
+                        </label>
+                        <Select
+                          value={item.weldingPriority ?? undefined}
+                          disabled={weldingPriorityMutation.isPending}
+                          onValueChange={(value) =>
+                            weldingPriorityMutation.mutate(value as WeldingPriority)
+                          }
+                        >
+                          <SelectTrigger
+                            id="detailWeldingPriority"
+                            className="mt-1 w-full max-w-56"
+                          >
+                            <SelectValue placeholder="Selecione a prioridade..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {WELDING_PRIORITY_OPTIONS.map((priority) => (
+                              <SelectItem key={priority} value={priority}>
+                                {WELDING_PRIORITY_LABELS[priority]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <Field
+                        label="Prioridade"
+                        value={item.weldingPriority ? WELDING_PRIORITY_LABELS[item.weldingPriority] : '—'}
+                      />
+                    )
+                  ) : null}
                   <Field
                     label="Cliente"
                     value={
@@ -503,7 +555,7 @@ export function SolicitationDetailPage() {
             />
           ) : null}
 
-          {!item.directTooling && <SolicitationKairoDialog
+          {!item.directTooling && item.department !== 'DEP_TECNICO_SOLDA' && <SolicitationKairoDialog
             open={kairoDialogOpen}
             onOpenChange={setKairoDialogOpen}
             solicitation={item}

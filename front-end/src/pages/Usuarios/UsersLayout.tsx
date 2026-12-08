@@ -39,7 +39,7 @@ export function UsersLayout() {
         eyebrow='Administração'
         eyebrowIcon={Users}
         title='Usuários'
-        description='Gerencie contas do painel e analise pedidos de acesso enviados pelo cadastro público.'
+        description='Gerencie contas do painel, pedidos de acesso e os e-mails de aviso de cada equipe.'
       />
 
       {showRequestsTab ? (
@@ -60,6 +60,9 @@ export function UsersLayout() {
                 {pendingCount}
               </Badge>
             ) : null}
+          </NavLink>
+          <NavLink to={ROUTES.USUARIOS_EQUIPES} className={tabClass}>
+            Equipes
           </NavLink>
         </nav>
       ) : null}

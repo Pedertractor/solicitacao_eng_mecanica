@@ -4,7 +4,7 @@ import type { SolicitationWithWorkflow } from '../repositories/prisma/solicitati
 import { SolicitationPrismaRepository } from '../repositories/prisma/solicitation-repository.js';
 import { WorkflowStagePrismaRepository } from '../repositories/prisma/workflow-stage-repository.js';
 import { SolicitationService } from './solicitation-service.js';
-import { UserService } from './user-service.js';
+import { TeamService } from './team-service.js';
 import Fastify from 'fastify';
 import { solicitationRoutes } from '../https/routes/solicitation-route.js';
 import { apiErrorHandler } from '../https/errors/error-handler.js';
@@ -12,6 +12,9 @@ import { apiErrorHandler } from '../https/errors/error-handler.js';
 vi.mock('../lib/prisma.js', () => ({ prisma: {
   $transaction: async (callback: (tx: object) => Promise<unknown>) => callback({}),
 } }));
+
+// Data relativa para o teste não expirar: a entrega precisa ser posterior a hoje.
+const futureDeliveryDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
 describe('Comercial solicitation creation', () => {
   const service = new SolicitationService();
@@ -33,11 +36,17 @@ describe('Comercial solicitation creation', () => {
     vi.spyOn(service, 'getSectorByCostCenter').mockResolvedValue({
       id: '1', name: 'Test', costCenter: '1000', normalizedName: 'TEST', status: true,
     });
-    vi.spyOn(UserService.prototype, 'listAreaAdminsWithNotificationEmail').mockResolvedValue([]);
+    vi.spyOn(TeamService.prototype, 'getNewSolicitationRecipients').mockResolvedValue([]);
     vi.spyOn(SolicitationPrismaRepository.prototype, 'create').mockImplementation(async (data) => {
       stored = {
         id: 'test', trackingCode: 'TEST', status: 'PENDING', statusUpdatedAt: null,
         deliveryDate: null, createdAt: new Date(), updatedAt: new Date(), workflowStages: [],
+        // Padrões do banco para os campos que o create não envia.
+        priority: null, kairoTeamId: null, kairoCardId: null, kairoCardIds: null, kairoSyncedAt: null,
+        kairoSyncedByUserId: null, statusUpdatedByUserId: null, ofNumber: null, kind: null, client: null,
+        activityType: null, productType: null, weldingPriority: null, executionUnit: null,
+        requiresTooling: false, directTooling: false,
+        deletedAt: null, deletedByUserId: null, deletedByName: null, deletedFrom: null,
         ...data,
       } as SolicitationWithWorkflow;
       return stored;
@@ -47,7 +56,7 @@ describe('Comercial solicitation creation', () => {
   });
 
   it.each(['PEDERTRACTOR', 'TRACTOR'] as const)('stores and returns the independent %s execution unit', async (executionUnit) => {
-    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: '2026-12-01', executionUnit, directTooling: true, requiresTooling: false });
+    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: futureDeliveryDate, executionUnit, directTooling: true, requiresTooling: false });
     expect(service.validateRequester).toHaveBeenCalledWith('123', 'PEDERTRACTOR');
     expect(stored).toMatchObject({ unit: 'PEDERTRACTOR', executionUnit, directTooling: true, requiresTooling: true });
     expect(result).toMatchObject({ unit: 'PEDERTRACTOR', executionUnit, directTooling: true, requiresTooling: true });
@@ -81,7 +90,7 @@ describe('Comercial solicitation creation', () => {
       stages: [{ stage: 'FERRAMENTARIA', status: 'READY', order: 0, plannedDurationPercentage: null }] });
     expect(result.workflow!.stages).toHaveLength(1);
     expect(result.workflow!.stages[0]!.plannedEndAt).toBeTruthy();
-    expect(UserService.prototype.listAreaAdminsWithNotificationEmail).toHaveBeenCalledWith('FERRAMENTARIA');
+    expect(TeamService.prototype.getNewSolicitationRecipients).toHaveBeenCalledWith('FERRAMENTARIA');
   });
 
   it('validates the fixed fields and execution unit for the new destination before external lookups', async () => {
@@ -125,6 +134,75 @@ describe('Comercial solicitation creation', () => {
     } finally { await app.close(); }
   });
 
+  describe('Dep. Tec. Solda quotes', () => {
+    const quote = { ...base, department: 'DEP_TECNICO_SOLDA' as const,
+      processInstructionRequester: 'Comercial', processInstructionType: 'Cotação',
+      client: 'JOHN_DEERE_CATALAO' as const, partNumbers: 'PN-1, pn-1, PN-2', fileLink: 'https://files.example.com/quote',
+      weldingPriority: 'URGENTE' as const };
+
+    it('creates a Comercial quote without workflow, execution unit or Kairo routing', async () => {
+      const result = await service.create({ ...quote, comments: 'Cotar solda' });
+      expect(stored).toMatchObject({ department: 'DEP_TECNICO_SOLDA', title: 'Cotação — Dep. Tec. Solda',
+        description: 'Cotar solda', processInstructionRequester: 'Comercial', processInstructionProcess: null,
+        processInstructionType: 'Cotação', processInstructionDeadlineLabel: 'Não definido',
+        processInstructionDeadlineDate: 'A definir', client: 'JOHN_DEERE_CATALAO', partNumbers: 'PN-1, PN-2',
+        fileLink: 'https://files.example.com/quote', executionUnit: null, directTooling: false, requiresTooling: false,
+        weldingPriority: 'URGENTE' });
+      expect(result).toMatchObject({ department: 'DEP_TECNICO_SOLDA', workflow: null });
+      expect(WorkflowStagePrismaRepository.prototype.createStages).not.toHaveBeenCalled();
+      expect(TeamService.prototype.getNewSolicitationRecipients).toHaveBeenCalledWith('DEP_TECNICO_SOLDA');
+    });
+
+    it('rejects other requesters, types, processes and execution units before external lookups', async () => {
+      for (const input of [
+        { ...quote, processInstructionRequester: 'Engenharia' },
+        { ...quote, processInstructionType: 'Simulação Comercial' },
+        { ...quote, processInstructionProcess: 'Corte' as unknown as null },
+        { ...quote, executionUnit: 'TRACTOR' as const },
+      ]) {
+        await expect(service.create(input)).rejects.toMatchObject({ statusCode: 400 });
+      }
+      expect(service.validateRequester).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['missing part numbers', { partNumbers: ' , ' }],
+      ['missing link', { fileLink: '  ' }],
+      ['invalid link', { fileLink: 'ftp://files.example.com/quote' }],
+      ['invalid priority', { weldingPriority: 'SEM_CLASSIFICACAO' as unknown as 'URGENTE' }],
+    ])('rejects %s', async (_label, override) => {
+      await expect(service.create({ ...quote, ...override })).rejects.toMatchObject({ statusCode: 400 });
+      expect(SolicitationPrismaRepository.prototype.create).not.toHaveBeenCalled();
+    });
+
+    it('validates the public API payload', async () => {
+      vi.spyOn(SolicitationService.prototype, 'validateRequester').mockImplementation(service.validateRequester);
+      vi.spyOn(SolicitationService.prototype, 'getSectorByCostCenter').mockImplementation(service.getSectorByCostCenter);
+      const app = Fastify();
+      app.setErrorHandler(apiErrorHandler);
+      app.register(solicitationRoutes, { prefix: '/api/solicitations' });
+      try {
+        const response = await app.inject({ method: 'POST', url: '/api/solicitations/', payload: quote });
+        expect(response.statusCode).toBe(201);
+        expect(response.json().solicitation).toMatchObject({ department: 'DEP_TECNICO_SOLDA',
+          processInstructionType: 'Cotação', workflow: null });
+        vi.mocked(service.validateRequester).mockClear();
+        for (const invalid of [
+          { ...quote, processInstructionRequester: 'Engenharia' },
+          { ...quote, processInstructionType: 'Simulação Comercial' },
+          { ...quote, partNumbers: undefined },
+          { ...quote, fileLink: '' },
+          { ...quote, client: undefined },
+          { ...quote, weldingPriority: undefined },
+          { ...quote, weldingPriority: 'SEM_CLASSIFICACAO' },
+        ]) {
+          expect((await app.inject({ method: 'POST', url: '/api/solicitations/', payload: invalid })).statusCode).toBe(400);
+        }
+        expect(service.validateRequester).not.toHaveBeenCalled();
+      } finally { await app.close(); }
+    });
+  });
+
   it('rejects execution units and direct routing for other requesters and departments', async () => {
     for (const input of [
       { ...commercial, processInstructionRequester: 'Engenharia', directTooling: true },
@@ -137,7 +215,7 @@ describe('Comercial solicitation creation', () => {
   });
 
   it('keeps the standard Comercial workflow when direct routing is omitted', async () => {
-    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: '2026-12-01', executionUnit: 'TRACTOR' });
+    const result = await service.create({ ...commercial, processInstructionProcess: 'Engenharia', processInstructionType: 'Desenvolvimento Amostra', deliveryDate: futureDeliveryDate, executionUnit: 'TRACTOR' });
     expect(result.directTooling).toBe(false);
     expect(result.workflow!.stages.map((stage) => stage.stage)).toEqual(['ENGENHARIA', 'PCP_AMOSTRA', 'QUALIDADE', 'AMOSTRA']);
   });

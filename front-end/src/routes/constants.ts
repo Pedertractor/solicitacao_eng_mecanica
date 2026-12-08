@@ -16,6 +16,7 @@ export const ROUTES = {
   RASTREIO: '/rastreio',
   USUARIOS: '/usuarios',
   USUARIOS_SOLICITACOES: '/usuarios/solicitacoes',
+  USUARIOS_EQUIPES: '/usuarios/equipes',
   USUARIOS_NOVO: '/usuarios/novo',
   PERFIL: '/perfil',
   NOT_FOUND: '*',

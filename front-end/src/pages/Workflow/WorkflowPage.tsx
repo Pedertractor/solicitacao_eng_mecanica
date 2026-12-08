@@ -35,12 +35,12 @@ import { isProcessEngineeringLead } from '@/config/permissions';
 import { cn } from '@/lib/utils';
 import { surfaceStyles } from '@/lib/surface-styles';
 import { EngineeringQueue } from './EngineeringQueue';
+import { ComercialFilters } from './comercial-filters';
 import {
-  ComercialFilters,
   EMPTY_COMERCIAL_FILTERS,
   filterComercialItems,
   type ComercialFilterState,
-} from './comercial-filters';
+} from './comercial-filters-model';
 
 const STAGE_APPEARANCE = {
   ENGENHARIA: {

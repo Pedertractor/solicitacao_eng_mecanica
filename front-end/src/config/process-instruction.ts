@@ -560,8 +560,33 @@ export type ProcessInstructionFieldErrors = {
   type?: string;
   deliveryDate?: string;
   client?: string;
+  partNumbers?: string;
   fileLink?: string;
+  weldingPriority?: string;
 };
+
+/** Cotação para o Dep. Tec. Solda: prioridade, cliente, part number(s) e link obrigatórios. */
+export function validateWeldingQuoteFields(input: {
+  weldingPriority: string;
+  client: string;
+  partNumbers: readonly string[];
+  fileLink: string;
+}): ProcessInstructionFieldErrors {
+  const errors: ProcessInstructionFieldErrors = {};
+  if (!input.weldingPriority.trim()) errors.weldingPriority = 'Selecione a prioridade.';
+  if (!input.client.trim()) errors.client = 'Selecione o cliente.';
+  if (!input.partNumbers.some((item) => item.trim())) errors.partNumbers = 'Informe ao menos um part number.';
+  if (!input.fileLink.trim()) {
+    errors.fileLink = 'Informe o link de arquivos.';
+  } else {
+    try {
+      optionalHttpsUrl(input.fileLink);
+    } catch (error) {
+      errors.fileLink = error instanceof Error ? error.message : 'Link de arquivos inválido.';
+    }
+  }
+  return errors;
+}
 
 export function validateProcessInstructionFields(input: {
   directCommercialTooling?: boolean;
