@@ -41,6 +41,12 @@ describe('Comercial solicitation creation', () => {
       stored = {
         id: 'test', trackingCode: 'TEST', status: 'PENDING', statusUpdatedAt: null,
         deliveryDate: null, createdAt: new Date(), updatedAt: new Date(), workflowStages: [],
+        // Padrões do banco para os campos que o create não envia.
+        priority: null, kairoTeamId: null, kairoCardId: null, kairoCardIds: null, kairoSyncedAt: null,
+        kairoSyncedByUserId: null, statusUpdatedByUserId: null, ofNumber: null, kind: null, client: null,
+        activityType: null, productType: null, weldingPriority: null, executionUnit: null,
+        requiresTooling: false, directTooling: false,
+        deletedAt: null, deletedByUserId: null, deletedByName: null, deletedFrom: null,
         ...data,
       } as SolicitationWithWorkflow;
       return stored;
